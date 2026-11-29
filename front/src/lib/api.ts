@@ -2,7 +2,8 @@ import type { Trade } from "@/types/types";
 
 const API_BASE_URL = String(import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 function getApiUrl() {
-  if (!API_BASE_URL) throw new Error("VITE_API_URL is not configured");
+  // Production requests use the same-origin /api proxy configured in front/vercel.json.
+  // Set VITE_API_URL only for local development or a direct API origin.
   return API_BASE_URL;
 }
 async function handleResponse<T>(response: Response): Promise<T> {
