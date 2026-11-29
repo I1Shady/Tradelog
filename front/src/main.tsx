@@ -8,7 +8,7 @@ import "./css/index.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <BrowserRouter basename="/Tradelog">
+    <BrowserRouter>
       <ThemeProvider>
         <AuthProvider>
           <App />

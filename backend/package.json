@@ -1,12 +1,12 @@
 {
-  "name": "backend",
-  "version": "1.0.0",
+  "name": "tradelog-backend",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "assign-legacy-trades": "node scripts/assign-legacy-trades.js"
+    "dev": "node --watch server.js"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",
