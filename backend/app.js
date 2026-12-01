@@ -170,7 +170,8 @@ function formatTradeRow(row) {
     orderValue: row.order_value, orderType: row.order_type, entryScreenshot: row.entry_screenshot,
     mentalState: row.mental, strategy: row.strategy, mistakes: row.mistakes, checkItems, notes: row.notes,
     stopLoss: row.stop_loss, takeProfit: row.take_profit, exitScreenshot: row.exit_screenshot,
-    positionToAcc: row.position_pct, pnl: row.pnl_amount, status: row.pnl_amount !== null ? "closed" : "open",
+    positionToAcc: row.position_pct, pnl: row.pnl_amount,
+    status: row.status === "open" || row.status === "closed" ? row.status : row.pnl_amount !== null ? "closed" : "open",
     exitType: row.pnl_result,
   };
 }
@@ -192,16 +193,20 @@ app.get("/api/trades/:id", requireAuth, async (req, res, next) => {
 app.post("/api/trades", requireAuth, async (req, res, next) => {
   try {
     const b = req.body || {};
+    if (b.status !== undefined && !["open", "closed"].includes(b.status)) {
+      return res.status(400).json({ error: "Status must be either open or closed." });
+    }
+    const status = b.status ?? (b.pnl_amount != null ? "closed" : "open");
     const values = [req.user.id, b.symbol ?? null, b.exchange ?? null, b.timeframe ?? null, b.side ?? null,
       b.entry_price ?? null, b.margin ?? null, b.leverage ?? null, b.order_value ?? null, b.order_type ?? null,
       b.mental ?? null, b.strategy ?? null, b.mistakes ?? null, b.checklist == null ? null : JSON.stringify(b.checklist),
       b.notes ?? null, b.stop_loss ?? null, b.take_profit ?? null, b.position_pct ?? null,
-      b.pnl_amount ?? null, b.pnl_currency ?? null, b.pnl_result ?? null];
+      b.pnl_amount ?? null, b.pnl_currency ?? null, b.pnl_result ?? null, status];
     const result = await db.query(`
       INSERT INTO journal_entries (
         user_id, symbol, exchange, timeframe, side, entry_price, margin, leverage, order_value,
         order_type, mental, strategy, mistakes, checklist, notes, stop_loss, take_profit,
-        position_pct, pnl_amount, pnl_currency, pnl_result
+        position_pct, pnl_amount, pnl_currency, pnl_result, status
       ) VALUES (${values.map((_, i) => `$${i + 1}`).join(", ")}) RETURNING *
     `, values);
     res.status(201).json(formatTradeRow(result.rows[0]));
@@ -216,10 +221,13 @@ app.put("/api/trades/:id", requireAuth, async (req, res, next) => {
     orderType: "order_type", entryScreenshot: "entry_screenshot", mentalState: "mental", strategy: "strategy",
     mistakes: "mistakes", checkItems: "checklist", notes: "notes", stopLoss: "stop_loss",
     takeProfit: "take_profit", exitScreenshot: "exit_screenshot", positionToAcc: "position_pct",
-    pnl: "pnl_amount", exitType: "pnl_result",
+    pnl: "pnl_amount", exitType: "pnl_result", status: "status",
   };
+  if (req.body?.status !== undefined && !["open", "closed"].includes(req.body.status)) {
+    return res.status(400).json({ error: "Status must be either open or closed." });
+  }
   const entries = Object.entries(req.body || {}).filter(([key, value]) =>
-    key !== "id" && key !== "status" && Object.hasOwn(fieldMap, key) && value !== undefined);
+    key !== "id" && Object.hasOwn(fieldMap, key) && value !== undefined);
   if (!entries.length) return res.status(400).json({ error: "No valid fields provided" });
   try {
     const values = entries.map(([key, value]) => key === "checkItems" && value !== null ? JSON.stringify(value) : value);
