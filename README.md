@@ -6,7 +6,7 @@
   <p>A smarter way to journal your trades. Speak naturally, capture what is on your mind, and let AI turn your thoughts into structured trading records.</p>
 
   <p>
-    <a href="https://i1shady.github.io/Tradelog/">
+    <a href="https://tradelog-ck1k.vercel.app">
       <img src="https://img.shields.io/badge/Live-Demo-2ea44f?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Live Demo" />
     </a>
   </p>
