@@ -273,7 +273,6 @@ function EditTradeDialog({
                                 </div>
 
                                 <div>
-                                <div>
                                     <label className={labelClass}>Status</label>
                                     <select
                                         className={inputClass}
