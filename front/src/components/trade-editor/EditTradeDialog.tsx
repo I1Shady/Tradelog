@@ -171,7 +171,7 @@ function EditTradeDialog({
             const updatedTrade: Trade = {
                 ...form,
                 symbol: form.symbol.trim(),
-                status: form.pnl === null ? "open" : "closed",
+                status: form.status,
             };
 
             await onSave(updatedTrade);
@@ -270,6 +270,21 @@ function EditTradeDialog({
                                             updateField("symbol", e.target.value)
                                         }
                                     />
+                                </div>
+
+                                <div>
+                                <div>
+                                    <label className={labelClass}>Status</label>
+                                    <select
+                                        className={inputClass}
+                                        value={form.status}
+                                        onChange={(e) =>
+                                            updateField("status", e.target.value as Trade["status"])
+                                        }
+                                    >
+                                        <option value="open">Open</option>
+                                        <option value="closed">Closed</option>
+                                    </select>
                                 </div>
 
                                 <div>
@@ -373,7 +388,7 @@ function EditTradeDialog({
                                         type="number"
                                         step="any"
                                         className={inputClass}
-                                        placeholder="Leave empty for open trade"
+                                        placeholder="Optional"
                                         value={form.pnl ?? ""}
                                         onChange={(e) =>
                                             updateNumberField("pnl", e.target.value)
@@ -395,7 +410,7 @@ function EditTradeDialog({
                             </div>
 
                             <p className="mt-2 text-[11px] text-slate-400">
-                                PnL determines whether the trade is Open or Closed.
+                                Status can be changed independently of PnL.
                             </p>
                         </section>
 
