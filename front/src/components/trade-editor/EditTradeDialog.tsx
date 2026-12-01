@@ -275,14 +275,17 @@ function EditTradeDialog({
                                 <div>
                                     <label className={labelClass}>Status</label>
                                     <select
-                                        className={inputClass}
+                                        className={`${inputClass} ${form.status === "closed"
+                                            ? "!border-rose-500/60 !text-rose-600 focus:!border-rose-500 focus:!ring-rose-500/10 dark:!text-rose-400"
+                                            : "!border-emerald-500/60 !text-emerald-600 focus:!border-emerald-500 focus:!ring-emerald-500/10 dark:!text-emerald-400"
+                                        }`}
                                         value={form.status}
                                         onChange={(e) =>
                                             updateField("status", e.target.value as Trade["status"])
                                         }
                                     >
-                                        <option value="open">Open</option>
-                                        <option value="closed">Closed</option>
+                                        <option className="text-emerald-600 dark:text-emerald-400" value="open">Open</option>
+                                        <option className="text-rose-600 dark:text-rose-400" value="closed">Closed</option>
                                     </select>
                                 </div>
 
