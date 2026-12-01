@@ -759,11 +759,11 @@ function TradeTable({
                 ),
                 cell: ({ row }) =>
                     row.original.status === "open" ? (
-                        <Badge variant="warning-outline" className="rounded-md">
+                        <Badge variant="success-outline" className="rounded-md">
                             Open
                         </Badge>
                     ) : (
-                        <Badge variant="info-outline" className="rounded-md">
+                        <Badge variant="destructive-outline" className="rounded-md">
                             Closed
                         </Badge>
                     ),
