@@ -39,8 +39,13 @@ export function initDb() {
         order_value DOUBLE PRECISION, order_type TEXT, entry_screenshot TEXT,
         mental TEXT, strategy TEXT, mistakes TEXT, checklist JSONB, notes TEXT,
         stop_loss DOUBLE PRECISION, take_profit DOUBLE PRECISION, exit_screenshot TEXT,
-        position_pct DOUBLE PRECISION, pnl_amount DOUBLE PRECISION, pnl_currency TEXT, pnl_result TEXT
+        position_pct DOUBLE PRECISION, pnl_amount DOUBLE PRECISION, pnl_currency TEXT, pnl_result TEXT,
+        status TEXT NOT NULL DEFAULT 'open'
       );
+      ALTER TABLE journal_entries ADD COLUMN IF NOT EXISTS status TEXT;
+      UPDATE journal_entries SET status = CASE WHEN pnl_amount IS NOT NULL THEN 'closed' ELSE 'open' END WHERE status IS NULL;
+      ALTER TABLE journal_entries ALTER COLUMN status SET DEFAULT 'open';
+      ALTER TABLE journal_entries ALTER COLUMN status SET NOT NULL;
       CREATE INDEX IF NOT EXISTS idx_journal_entries_user_id ON journal_entries(user_id, id DESC);
       CREATE INDEX IF NOT EXISTS idx_sessions_token_hash ON sessions(token_hash);
       CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at);
