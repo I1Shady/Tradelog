@@ -49,7 +49,6 @@ import { Button } from "@/components/ui/button";
 import {
     Popover,
     PopoverContent,
-    PopoverTrigger,
 } from "@/components/ui/popover";
 
 import {
@@ -117,7 +116,9 @@ function TradeTextPreview({
     label: string;
     maxWidth: string;
 }) {
-    const [open, setOpen] = useState(false);
+    const [hoverOpen, setHoverOpen] = useState(false);
+    const [pinnedOpen, setPinnedOpen] = useState(false);
+    const open = hoverOpen || pinnedOpen;
     const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const text = value?.trim();
 
@@ -134,23 +135,21 @@ function TradeTextPreview({
 
     const scheduleClose = () => {
         cancelClose();
-        closeTimer.current = setTimeout(() => setOpen(false), 140);
+        closeTimer.current = setTimeout(() => setHoverOpen(false), 220);
     };
 
     return (
-        <Popover open={open} onOpenChange={setOpen}>
-            <PopoverTrigger
-                render={
-                    <button
+        <Popover open={open} onOpenChange={(nextOpen) => {
+            if (!nextOpen) { setPinnedOpen(false); setHoverOpen(false); }
+        }}>
+            <button
                         type="button"
-                        onPointerEnter={() => {
-                            cancelClose();
-                            setOpen(true);
-                        }}
+                        onClick={() => { cancelClose(); setHoverOpen(false); setPinnedOpen(true); }}
+                        onPointerEnter={() => { cancelClose(); setHoverOpen(true); }}
                         onPointerLeave={scheduleClose}
                         onFocus={() => {
                             cancelClose();
-                            setOpen(true);
+                            setHoverOpen(true);
                         }}
                         onBlur={scheduleClose}
                         className={`block ${maxWidth} truncate rounded-sm text-left text-slate-500 outline-none transition-colors hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-primary/50 dark:text-slate-400 dark:hover:text-slate-100`}
@@ -158,8 +157,6 @@ function TradeTextPreview({
                     >
                         {text}
                     </button>
-                }
-            />
             <PopoverContent
                 side="top"
                 align="start"
@@ -167,7 +164,7 @@ function TradeTextPreview({
                 className="w-[min(340px,calc(100vw-2rem))] gap-3 rounded-xl border border-slate-200/80 bg-white p-4 shadow-xl shadow-slate-950/10 dark:border-slate-700 dark:bg-slate-900 dark:shadow-black/30"
                 onPointerEnter={() => {
                     cancelClose();
-                    setOpen(true);
+                    setHoverOpen(true);
                 }}
                 onPointerLeave={scheduleClose}
             >
