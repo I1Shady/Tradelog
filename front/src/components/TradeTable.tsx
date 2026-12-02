@@ -46,6 +46,11 @@ import {
 } from "@/components/reui/data-grid/data-grid-table";
 
 import { Button } from "@/components/ui/button";
+import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from "@/components/ui/popover";
 
 import {
     Card,
@@ -100,6 +105,86 @@ function formatDate(value: string): string {
         month: "short",
         day: "numeric",
     });
+}
+
+// Expandable text preview for long Mistakes and Notes values.
+function TradeTextPreview({
+    value,
+    label,
+    maxWidth,
+}: {
+    value: string | null | undefined;
+    label: string;
+    maxWidth: string;
+}) {
+    const [open, setOpen] = useState(false);
+    const closeTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+    const text = value?.trim();
+
+    if (!text) {
+        return <span className="text-slate-400 dark:text-slate-500">—</span>;
+    }
+
+    const cancelClose = () => {
+        if (closeTimer.current) {
+            clearTimeout(closeTimer.current);
+            closeTimer.current = null;
+        }
+    };
+
+    const scheduleClose = () => {
+        cancelClose();
+        closeTimer.current = setTimeout(() => setOpen(false), 140);
+    };
+
+    return (
+        <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger
+                render={
+                    <button
+                        type="button"
+                        onPointerEnter={() => {
+                            cancelClose();
+                            setOpen(true);
+                        }}
+                        onPointerLeave={scheduleClose}
+                        onFocus={() => {
+                            cancelClose();
+                            setOpen(true);
+                        }}
+                        onBlur={scheduleClose}
+                        className={`block ${maxWidth} truncate rounded-sm text-left text-slate-500 outline-none transition-colors hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-primary/50 dark:text-slate-400 dark:hover:text-slate-100`}
+                        aria-label={`View full ${label.toLowerCase()}`}
+                    >
+                        {text}
+                    </button>
+                }
+            />
+            <PopoverContent
+                side="top"
+                align="start"
+                sideOffset={8}
+                className="w-[min(340px,calc(100vw-2rem))] gap-3 rounded-xl border border-slate-200/80 bg-white p-4 shadow-xl shadow-slate-950/10 dark:border-slate-700 dark:bg-slate-900 dark:shadow-black/30"
+                onPointerEnter={() => {
+                    cancelClose();
+                    setOpen(true);
+                }}
+                onPointerLeave={scheduleClose}
+            >
+                <div className="flex items-center justify-between gap-3">
+                    <span className="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+                        {label}
+                    </span>
+                    <span className="text-[10px] text-slate-400 dark:text-slate-500">
+                        Full text
+                    </span>
+                </div>
+                <div className="max-h-60 overflow-y-auto whitespace-pre-wrap break-words text-sm leading-6 text-slate-700 dark:text-slate-200">
+                    {text}
+                </div>
+            </PopoverContent>
+        </Popover>
+    );
 }
 
 // Validation cell.
@@ -652,12 +737,11 @@ function TradeTable({
                     <DataGridColumnHeader title="Mistakes" column={column} />
                 ),
                 cell: ({ row }) => (
-                    <span
-                        className="block max-w-[180px] truncate text-slate-500 dark:text-slate-400"
-                        title={row.original.mistakes ?? ""}
-                    >
-                        {row.original.mistakes || "—"}
-                    </span>
+                    <TradeTextPreview
+                        value={row.original.mistakes}
+                        label="Mistakes"
+                        maxWidth="max-w-[180px]"
+                    />
                 ),
                 size: 180,
                 enableSorting: true,
@@ -689,12 +773,11 @@ function TradeTable({
                     <DataGridColumnHeader title="Notes" column={column} />
                 ),
                 cell: ({ row }) => (
-                    <span
-                        className="block max-w-[200px] truncate text-slate-500 dark:text-slate-400"
-                        title={row.original.notes ?? ""}
-                    >
-                        {row.original.notes || "—"}
-                    </span>
+                    <TradeTextPreview
+                        value={row.original.notes}
+                        label="Notes"
+                        maxWidth="max-w-[200px]"
+                    />
                 ),
                 size: 200,
                 enableSorting: false,
