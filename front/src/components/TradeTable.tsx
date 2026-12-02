@@ -49,6 +49,7 @@ import { Button } from "@/components/ui/button";
 import {
     Popover,
     PopoverContent,
+    PopoverTrigger,
 } from "@/components/ui/popover";
 
 import {
@@ -142,7 +143,9 @@ function TradeTextPreview({
         <Popover open={open} onOpenChange={(nextOpen) => {
             if (!nextOpen) { setPinnedOpen(false); setHoverOpen(false); }
         }}>
-            <button
+            <PopoverTrigger
+                render={
+                    <button
                         type="button"
                         onClick={() => { cancelClose(); setHoverOpen(false); setPinnedOpen(true); }}
                         onPointerEnter={() => { cancelClose(); setHoverOpen(true); }}
@@ -157,6 +160,8 @@ function TradeTextPreview({
                     >
                         {text}
                     </button>
+                }
+            />
             <PopoverContent
                 side="top"
                 align="start"
