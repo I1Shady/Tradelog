@@ -2,7 +2,7 @@
 "use client";
 "use no memo";
 
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
 import {
     type ColumnDef,
@@ -107,7 +107,7 @@ function formatDate(value: string): string {
     });
 }
 
-// Expandable text preview for long Mistakes and Notes values.
+// Click-to-open text preview for long Mistakes and Notes values.
 function TradeTextPreview({
     value,
     label,
@@ -117,46 +117,21 @@ function TradeTextPreview({
     label: string;
     maxWidth: string;
 }) {
-    const [hoverOpen, setHoverOpen] = useState(false);
-    const [pinnedOpen, setPinnedOpen] = useState(false);
-    const open = hoverOpen || pinnedOpen;
-    const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const [open, setOpen] = useState(false);
     const text = value?.trim();
 
     if (!text) {
         return <span className="text-slate-400 dark:text-slate-500">—</span>;
     }
 
-    const cancelClose = () => {
-        if (closeTimer.current) {
-            clearTimeout(closeTimer.current);
-            closeTimer.current = null;
-        }
-    };
-
-    const scheduleClose = () => {
-        cancelClose();
-        closeTimer.current = setTimeout(() => setHoverOpen(false), 220);
-    };
-
     return (
-        <Popover open={open} onOpenChange={(nextOpen) => {
-            if (!nextOpen) { setPinnedOpen(false); setHoverOpen(false); }
-        }}>
+        <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger
                 render={
                     <button
                         type="button"
-                        onClick={() => { cancelClose(); setHoverOpen(false); setPinnedOpen(true); }}
-                        onPointerEnter={() => { cancelClose(); setHoverOpen(true); }}
-                        onPointerLeave={scheduleClose}
-                        onFocus={() => {
-                            cancelClose();
-                            setHoverOpen(true);
-                        }}
-                        onBlur={scheduleClose}
                         className={`block ${maxWidth} truncate rounded-sm text-left text-slate-500 outline-none transition-colors hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-primary/50 dark:text-slate-400 dark:hover:text-slate-100`}
-                        aria-label={`View full ${label.toLowerCase()}`}
+                        aria-label={`Show full ${label.toLowerCase()}`}
                     >
                         {text}
                     </button>
@@ -167,11 +142,6 @@ function TradeTextPreview({
                 align="start"
                 sideOffset={8}
                 className="w-[min(340px,calc(100vw-2rem))] gap-3 rounded-xl border border-slate-200/80 bg-white p-4 shadow-xl shadow-slate-950/10 dark:border-slate-700 dark:bg-slate-900 dark:shadow-black/30"
-                onPointerEnter={() => {
-                    cancelClose();
-                    setHoverOpen(true);
-                }}
-                onPointerLeave={scheduleClose}
             >
                 <div className="flex items-center justify-between gap-3">
                     <span className="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
