@@ -2,7 +2,7 @@
 "use client";
 "use no memo";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 
 import {
     type ColumnDef,
@@ -118,7 +118,7 @@ function TradeTextPreview({
     maxWidth: string;
 }) {
     const [open, setOpen] = useState(false);
-    const closeTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+    const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const text = value?.trim();
 
     if (!text) {
