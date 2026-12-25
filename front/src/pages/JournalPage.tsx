@@ -37,14 +37,9 @@ const filters: {
     { label: "Losers", value: "loss" },
 ];
 
-const accountSizes = [1000, 2500, 3000, 5000, 10000, 20000, 25000, 50000, 100000, 200000];
 
 function JournalPage() {
     const { user, refreshUser } = useAuth();
-    const [selectedBalance, setSelectedBalance] = useState<number | "custom" | null>(null);
-    const [customBalance, setCustomBalance] = useState("");
-    const [savingAccount, setSavingAccount] = useState(false);
-    const [accountError, setAccountError] = useState("");
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [checklistItems, setChecklistItems] = useState<ChecklistItem[]>([]);
     const [filter, setFilter] = useState<TradeFilter>("all");
@@ -55,7 +50,18 @@ function JournalPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
-    // Load user-specific checklist settings.\n    useEffect(() => {\n        let active = true;\n        getUserSettings().then((result) => {\n            if (active) setChecklistItems(result.checklistItems || []);\n        }).catch(() => {\n            if (active) setChecklistItems([]);\n        });\n        return () => { active = false; };\n    }, []);\n\n    // Load trades.
+    // Load user-specific checklist settings.
+    useEffect(() => {
+        let active = true;
+        getUserSettings().then((result) => {
+            if (active) setChecklistItems(result.checklistItems || []);
+        }).catch(() => {
+            if (active) setChecklistItems([]);
+        });
+        return () => { active = false; };
+    }, []);
+
+    // Load trades.
     useEffect(() => {
         let active = true;
 
@@ -129,14 +135,9 @@ const filters: {
     { label: "Losers", value: "loss" },
 ];
 
-const accountSizes = [1000, 2500, 3000, 5000, 10000, 20000, 25000, 50000, 100000, 200000];
 
 function JournalPage() {
     const { user, refreshUser } = useAuth();
-    const [selectedBalance, setSelectedBalance] = useState<number | "custom" | null>(null);
-    const [customBalance, setCustomBalance] = useState("");
-    const [savingAccount, setSavingAccount] = useState(false);
-    const [accountError, setAccountError] = useState("");
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [checklistItems, setChecklistItems] = useState<ChecklistItem[]>([]);
     const [filter, setFilter] = useState<TradeFilter>("all");
@@ -147,7 +148,18 @@ function JournalPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
-    // Load user-specific checklist settings.\n    useEffect(() => {\n        let active = true;\n        getUserSettings().then((result) => {\n            if (active) setChecklistItems(result.checklistItems || []);\n        }).catch(() => {\n            if (active) setChecklistItems([]);\n        });\n        return () => { active = false; };\n    }, []);\n\n    // Load trades.
+    // Load user-specific checklist settings.
+    useEffect(() => {
+        let active = true;
+        getUserSettings().then((result) => {
+            if (active) setChecklistItems(result.checklistItems || []);
+        }).catch(() => {
+            if (active) setChecklistItems([]);
+        });
+        return () => { active = false; };
+    }, []);
+
+    // Load trades.
     useEffect(() => {
         let active = true;
 
@@ -183,24 +195,7 @@ function JournalPage() {
         };
     }, []);
 
-    const saveAccountBalance = async () => {
-        const amount = selectedBalance === "custom" ? Number(customBalance) : selectedBalance;
-        if (amount === null || !Number.isFinite(amount) || amount < 1 || amount > 1000000000) {
-            setAccountError("Enter a valid balance greater than 0.");
-            return;
-        }
-        try {
-            setSavingAccount(true);
-            setAccountError("");
-            await updateAccountBalance(amount);
-            await refreshUser();
-            toast.success("Account balance saved");
-        } catch (err) {
-            setAccountError(err instanceof Error ? err.message : "Unable to save account balance.");
-        } finally {
-            setSavingAccount(false);
-        }
-    };
+
 
     // Update this user's trade in SQLite.
     const handleUpdateTrade = async (updatedTrade: Trade) => {
@@ -391,7 +386,16 @@ function JournalPage() {
                     />
                 )}
 
-                <UserSettingsDialog\n                    open={settingsOpen}\n                    initialBalance={user?.initialBalance ?? null}\n                    checklistItems={checklistItems}\n                    onClose={() => setSettingsOpen(false)}\n                    onAccountSaved={refreshUser}\n                    onChecklistSaved={setChecklistItems}\n                />\n\n                {/* Footer */}
+                <UserSettingsDialog
+                    open={settingsOpen}
+                    initialBalance={user?.initialBalance ?? null}
+                    checklistItems={checklistItems}
+                    onClose={() => setSettingsOpen(false)}
+                    onAccountSaved={refreshUser}
+                    onChecklistSaved={setChecklistItems}
+                />
+
+                {/* Footer */}
                 <footer className="mt-8 flex flex-col items-center justify-between gap-2 border-t border-slate-200/70 py-5 text-[11px] text-slate-400 dark:border-white/10 sm:flex-row">
                     <span>TradeLog — Your trades. Your progress.</span>
 
