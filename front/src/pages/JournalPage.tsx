@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 
 import StatsCards from "../components/StatsCards";
 import TradeTable from "../components/TradeTable";
+import UserSettingsDialog from "../components/UserSettingsDialog";
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -13,14 +14,15 @@ import {
     ArrowDownUp,
     X,
     RefreshCw,
+    Settings2,
 } from "lucide-react";
 
 import { toast } from "sonner";
 
-import { getTrades, updateTrade, updateAccountBalance } from "@/lib/api";
+import { getTrades, updateTrade, getUserSettings } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 
-import type { Trade } from "../types/types";
+import type { ChecklistItem, Trade } from "../types/types";
 
 type TradeFilter = "all" | "long" | "short" | "win" | "loss";
 
@@ -43,6 +45,8 @@ function JournalPage() {
     const [customBalance, setCustomBalance] = useState("");
     const [savingAccount, setSavingAccount] = useState(false);
     const [accountError, setAccountError] = useState("");
+    const [settingsOpen, setSettingsOpen] = useState(false);
+    const [checklistItems, setChecklistItems] = useState<ChecklistItem[]>([]);
     const [filter, setFilter] = useState<TradeFilter>("all");
     const [search, setSearch] = useState("");
 
@@ -51,7 +55,99 @@ function JournalPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
-    // Load trades.
+    // Load user-specific checklist settings.\n    useEffect(() => {\n        let active = true;\n        getUserSettings().then((result) => {\n            if (active) setChecklistItems(result.checklistItems || []);\n        }).catch(() => {\n            if (active) setChecklistItems([]);\n        });\n        return () => { active = false; };\n    }, []);\n\n    // Load trades.
+    useEffect(() => {
+        let active = true;
+
+        async function loadTrades() {
+            try {
+                setLoading(true);
+                setError(null);
+
+                const result = await getTrades();
+
+                if (active) {
+                    setTrades(result);
+                }
+            } catch (err) {
+                if (active) {
+                    setError(
+                        err instanceof Error
+                            ? err.message
+                            : "Failed to load trades"
+                    );
+                }
+            } finally {
+                if (active) {
+                    setLoading(false);
+                }
+            }
+        }
+
+        loadTrades();
+
+        return () => {
+            active = false;
+        };
+    }, []);
+
+t { useEffect, useState } from "react";
+
+import StatsCards from "../components/StatsCards";
+import TradeTable from "../components/TradeTable";
+import UserSettingsDialog from "../components/UserSettingsDialog";
+
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+
+import {
+    Search,
+    BookOpen,
+    ArrowDownUp,
+    X,
+    RefreshCw,
+    Settings2,
+} from "lucide-react";
+
+import { toast } from "sonner";
+
+import { getTrades, updateTrade, getUserSettings } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
+
+import type { ChecklistItem, Trade } from "../types/types";
+
+type TradeFilter = "all" | "long" | "short" | "win" | "loss";
+
+const filters: {
+    label: string;
+    value: TradeFilter;
+}[] = [
+    { label: "All Trades", value: "all" },
+    { label: "Long", value: "long" },
+    { label: "Short", value: "short" },
+    { label: "Winners", value: "win" },
+    { label: "Losers", value: "loss" },
+];
+
+const accountSizes = [1000, 2500, 3000, 5000, 10000, 20000, 25000, 50000, 100000, 200000];
+
+function JournalPage() {
+    const { user, refreshUser } = useAuth();
+    const [selectedBalance, setSelectedBalance] = useState<number | "custom" | null>(null);
+    const [customBalance, setCustomBalance] = useState("");
+    const [savingAccount, setSavingAccount] = useState(false);
+    const [accountError, setAccountError] = useState("");
+    const [settingsOpen, setSettingsOpen] = useState(false);
+    const [checklistItems, setChecklistItems] = useState<ChecklistItem[]>([]);
+    const [filter, setFilter] = useState<TradeFilter>("all");
+    const [search, setSearch] = useState("");
+
+    const [trades, setTrades] = useState<Trade[]>([]);
+
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+
+    // Load user-specific checklist settings.\n    useEffect(() => {\n        let active = true;\n        getUserSettings().then((result) => {\n            if (active) setChecklistItems(result.checklistItems || []);\n        }).catch(() => {\n            if (active) setChecklistItems([]);\n        });\n        return () => { active = false; };\n    }, []);\n\n    // Load trades.
     useEffect(() => {
         let active = true;
 
@@ -127,41 +223,6 @@ function JournalPage() {
 
     return (
         <>
-        {user && user.initialBalance == null && (
-            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
-                <section className="w-full max-w-xl rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-[#1c2a40] sm:p-8">
-                    <div className="mb-6">
-                        <p className="text-xs font-bold tracking-[0.18em] text-blue-600 dark:text-blue-400">ACCOUNT SETUP</p>
-                        <h2 className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">Set your starting balance</h2>
-                        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">Choose your trading account size. Your balance will then update with your realized P&amp;L.</p>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                        {accountSizes.map((amount) => (
-                            <button key={amount} type="button" onClick={() => { setSelectedBalance(amount); setAccountError(""); }}
-                                className={selectedBalance === amount ? "rounded-xl border border-blue-600 bg-blue-50 px-3 py-3 text-sm font-semibold text-blue-700 dark:bg-blue-400/10 dark:text-blue-300" : "rounded-xl border border-slate-200 px-3 py-3 text-sm font-semibold text-slate-700 hover:border-blue-300 dark:border-white/10 dark:text-slate-200"}>
-                                ${amount.toLocaleString("en-US")}
-                            </button>
-                        ))}
-                        <button type="button" onClick={() => { setSelectedBalance("custom"); setAccountError(""); }}
-                            className={selectedBalance === "custom" ? "rounded-xl border border-blue-600 bg-blue-50 px-3 py-3 text-sm font-semibold text-blue-700 dark:bg-blue-400/10 dark:text-blue-300" : "rounded-xl border border-slate-200 px-3 py-3 text-sm font-semibold text-slate-700 hover:border-blue-300 dark:border-white/10 dark:text-slate-200"}>
-                            Custom amount
-                        </button>
-                    </div>
-                    {selectedBalance === "custom" && (
-                        <div className="mt-4">
-                            <label htmlFor="custom-account-balance" className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">Starting balance (USD)</label>
-                            <Input id="custom-account-balance" type="number" min="1" max="1000000000" value={customBalance}
-                                onChange={(event) => setCustomBalance(event.target.value)} placeholder="Enter amount" />
-                        </div>
-                    )}
-                    {accountError && <p className="mt-3 text-sm text-red-500">{accountError}</p>}
-                    <Button type="button" disabled={savingAccount || selectedBalance === null} onClick={() => void saveAccountBalance()}
-                        className="mt-6 h-11 w-full rounded-xl bg-blue-600 font-semibold text-white hover:bg-blue-700">
-                        {savingAccount ? "Saving..." : "Save account"}
-                    </Button>
-                </section>
-            </div>
-        )}
         <main className="min-h-screen bg-[#F4F6FA] px-4 py-8 text-slate-900 transition-colors duration-300 dark:bg-[#111c30] dark:text-white sm:px-6 lg:px-10">
 
             <div className="mx-auto max-w-[1600px]">
@@ -187,7 +248,11 @@ function JournalPage() {
                         </p>
                     </div>
 
-                    <div className="flex items-center gap-3 self-start rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm dark:border-white/10 dark:bg-[#1c2a40] sm:self-auto">
+                    <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
+                    <Button variant="outline" onClick={() => setSettingsOpen(true)} className="h-12 rounded-xl">
+                        <Settings2 className="mr-2 size-4" /> Account & Checklist
+                    </Button>
+                    <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm dark:border-white/10 dark:bg-[#1c2a40]">
 
                         <div className="flex size-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-400/10 dark:text-blue-400">
                             <BookOpen className="size-4" />
@@ -202,6 +267,7 @@ function JournalPage() {
                                 Total Records
                             </p>
                         </div>
+                    </div>
                     </div>
                 </section>
 
@@ -325,7 +391,7 @@ function JournalPage() {
                     />
                 )}
 
-                {/* Footer */}
+                <UserSettingsDialog\n                    open={settingsOpen}\n                    initialBalance={user?.initialBalance ?? null}\n                    checklistItems={checklistItems}\n                    onClose={() => setSettingsOpen(false)}\n                    onAccountSaved={refreshUser}\n                    onChecklistSaved={setChecklistItems}\n                />\n\n                {/* Footer */}
                 <footer className="mt-8 flex flex-col items-center justify-between gap-2 border-t border-slate-200/70 py-5 text-[11px] text-slate-400 dark:border-white/10 sm:flex-row">
                     <span>TradeLog — Your trades. Your progress.</span>
 
