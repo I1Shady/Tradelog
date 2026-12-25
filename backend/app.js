@@ -215,8 +215,8 @@ function formatTradeRow(row) {
   if (typeof checkItems === "string") { try { checkItems = JSON.parse(checkItems); } catch { /* legacy data */ } }
   return {
     id: Number(row.id), date: row.trade_date, symbol: row.symbol, exchange: row.exchange, timeframe: row.timeframe,
-    side: row.side, entryPrice: row.entry_price, positionMargin: row.margin, leverage: row.leverage,
-    orderValue: row.order_value, orderType: row.order_type, entryScreenshot: row.entry_screenshot,
+    side: row.side, entryPrice: row.entry_price, leverage: row.leverage, riskPercent: row.risk_pct,
+    orderType: row.order_type, entryScreenshot: row.entry_screenshot,
     mentalState: row.mental, strategy: row.strategy, mistakes: row.mistakes, checkItems, notes: row.notes,
     stopLoss: row.stop_loss, takeProfit: row.take_profit, exitScreenshot: row.exit_screenshot,
     positionToAcc: row.position_pct, pnl: row.pnl_amount,
@@ -249,13 +249,13 @@ app.post("/api/trades", requireAuth, async (req, res, next) => {
     const values = [req.user.id, b.symbol ?? null, b.exchange ?? null, b.timeframe ?? null, b.side ?? null,
       b.entry_price ?? null, b.margin ?? null, b.leverage ?? null, b.order_value ?? null, b.order_type ?? null,
       b.mental ?? null, b.strategy ?? null, b.mistakes ?? null, b.checklist == null ? null : JSON.stringify(b.checklist),
-      b.notes ?? null, b.stop_loss ?? null, b.take_profit ?? null, b.position_pct ?? null,
+      b.notes ?? null, b.stop_loss ?? null, b.take_profit ?? null, b.position_pct ?? null, b.risk_pct ?? null,
       b.pnl_amount ?? null, b.pnl_currency ?? null, b.pnl_result ?? null, status];
     const result = await db.query(`
       INSERT INTO journal_entries (
         user_id, symbol, exchange, timeframe, side, entry_price, margin, leverage, order_value,
         order_type, mental, strategy, mistakes, checklist, notes, stop_loss, take_profit,
-        position_pct, pnl_amount, pnl_currency, pnl_result, status
+        position_pct, risk_pct, pnl_amount, pnl_currency, pnl_result, status
       ) VALUES (${values.map((_, i) => `$${i + 1}`).join(", ")}) RETURNING *
     `, values);
     res.status(201).json(formatTradeRow(result.rows[0]));
@@ -270,7 +270,7 @@ app.put("/api/trades/:id", requireAuth, async (req, res, next) => {
     orderType: "order_type", entryScreenshot: "entry_screenshot", mentalState: "mental", strategy: "strategy",
     mistakes: "mistakes", checkItems: "checklist", notes: "notes", stopLoss: "stop_loss",
     takeProfit: "take_profit", exitScreenshot: "exit_screenshot", positionToAcc: "position_pct",
-    pnl: "pnl_amount", exitType: "pnl_result", status: "status",
+    riskPercent: "risk_pct", pnl: "pnl_amount", exitType: "pnl_result", status: "status",
   };
   if (req.body?.status !== undefined && !["open", "closed"].includes(req.body.status)) {
     return res.status(400).json({ error: "Status must be either open or closed." });
@@ -288,6 +288,16 @@ app.put("/api/trades/:id", requireAuth, async (req, res, next) => {
     );
     if (!result.rows[0]) return res.status(404).json({ message: "Trade not found" });
     res.json(formatTradeRow(result.rows[0]));
+  } catch (error) { next(error); }
+});
+
+app.delete("/api/trades/:id", requireAuth, async (req, res, next) => {
+  const id = Number.parseInt(req.params.id, 10);
+  if (!Number.isInteger(id) || id < 1) return res.status(400).json({ error: "Invalid trade ID" });
+  try {
+    const result = await db.query("DELETE FROM journal_entries WHERE id = $1 AND user_id = $2 RETURNING id", [id, req.user.id]);
+    if (!result.rows[0]) return res.status(404).json({ message: "Trade not found" });
+    res.json({ success: true, id: Number(result.rows[0].id) });
   } catch (error) { next(error); }
 });
 
