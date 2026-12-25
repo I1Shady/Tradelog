@@ -11,9 +11,8 @@ export interface Trade {
   timeframe: string | null;
   side: 'LONG' | 'SHORT';
   entryPrice: number | null;
-  positionMargin: number | null;
   leverage: number | null;
-  orderValue: number | null;
+  riskPercent: number | null;
   orderType: string | null;
   entryScreenshot?: string | null;
   mentalState: string | null;
