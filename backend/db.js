@@ -37,7 +37,7 @@ export function initDb() {
         user_id BIGINT REFERENCES users(id) ON DELETE CASCADE,
         trade_date TIMESTAMPTZ DEFAULT NOW(),
         symbol TEXT, exchange TEXT, timeframe TEXT, side TEXT,
-        entry_price DOUBLE PRECISION, margin DOUBLE PRECISION, leverage DOUBLE PRECISION,
+        entry_price DOUBLE PRECISION, margin DOUBLE PRECISION, leverage DOUBLE PRECISION, risk_pct DOUBLE PRECISION,
         order_value DOUBLE PRECISION, order_type TEXT, entry_screenshot TEXT,
         mental TEXT, strategy TEXT, mistakes TEXT, checklist JSONB, notes TEXT,
         stop_loss DOUBLE PRECISION, take_profit DOUBLE PRECISION, exit_screenshot TEXT,
@@ -45,6 +45,7 @@ export function initDb() {
         status TEXT NOT NULL DEFAULT 'open'
       );
       ALTER TABLE journal_entries ADD COLUMN IF NOT EXISTS status TEXT;
+      ALTER TABLE journal_entries ADD COLUMN IF NOT EXISTS risk_pct DOUBLE PRECISION;
       UPDATE journal_entries SET status = CASE WHEN pnl_amount IS NOT NULL THEN 'closed' ELSE 'open' END WHERE status IS NULL;
       ALTER TABLE journal_entries ALTER COLUMN status SET DEFAULT 'open';
       ALTER TABLE journal_entries ALTER COLUMN status SET NOT NULL;
