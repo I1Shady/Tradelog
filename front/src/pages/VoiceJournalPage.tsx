@@ -120,11 +120,11 @@ function parseAIResponse(result: unknown, checklistItems: ChecklistItem[]): Trad
 
   if (value && typeof value === "object") {
     if (typeof value.output === "string") {
-      return parseAIResponse(value.output);
+      return parseAIResponse(value.output, checklistItems);
     }
 
     if (typeof value.content === "string") {
-      return parseAIResponse(value.content);
+      return parseAIResponse(value.content, checklistItems);
     }
 
     if (value.trade && typeof value.trade === "object") {
