@@ -726,10 +726,10 @@ function TradeTable({
                 cell: ({ row }) => {
                     const checks = row.original.checkItems;
 
-                    if (!checks) return "—";
+                    if (!checklistItems.length) return "—";
 
-                    const completed = Object.values(checks).filter(Boolean).length;
-                    const total = Object.keys(checks).length;
+                    const completed = checklistItems.filter((item) => checks?.[item.id]).length;
+                    const total = checklistItems.length;
 
                     return (
                         <span className="font-semibold tabular-nums text-slate-500 dark:text-slate-400">
