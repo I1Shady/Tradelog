@@ -38,6 +38,10 @@ function JournalPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
+    useEffect(() => {
+        if (user && user.initialBalance == null) setSettingsOpen(true);
+    }, [user?.id, user?.initialBalance]);
+
     // Load user-specific checklist settings.
     useEffect(() => {
         let active = true;
