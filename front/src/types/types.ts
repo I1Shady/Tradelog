@@ -1,4 +1,9 @@
-export interface ChecklistItem {\n  id: string;\n  label: string;\n}\n\nexport interface Trade {
+export interface ChecklistItem {
+  id: string;
+  label: string;
+}
+
+export interface Trade {
   id: number;
   date: string;
   symbol: string;
