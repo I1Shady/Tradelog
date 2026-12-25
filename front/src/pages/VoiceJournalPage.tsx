@@ -23,6 +23,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
 import { TRADE_PROMPT } from "@/lib/prompts";
+import { getUserSettings } from "@/lib/api";
+import type { ChecklistItem } from "@/types/types";
 
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
@@ -48,12 +50,7 @@ interface TradeDraft {
   mental: string | null;
   strategy: string | null;
   mistakes: string | null;
-  checklist: {
-    volume: boolean;
-    time: boolean;
-    trend: boolean;
-    btc: boolean;
-  };
+  checklist: Record<string, boolean>;
   notes: string | null;
   stop_loss: number | null;
   take_profit: number | null;
@@ -76,12 +73,7 @@ const EMPTY_TRADE: TradeDraft = {
   mental: null,
   strategy: null,
   mistakes: null,
-  checklist: {
-    volume: false,
-    time: false,
-    trend: false,
-    btc: false,
-  },
+  checklist: {},
   notes: null,
   stop_loss: null,
   take_profit: null,
@@ -114,7 +106,7 @@ const blobToBase64 = (blob: Blob): Promise<string> => {
   });
 };
 
-function parseAIResponse(result: unknown): TradeDraft {
+function parseAIResponse(result: unknown, checklistItems: ChecklistItem[]): TradeDraft {
   let value = result as Record<string, unknown>;
 
   if (typeof result === "string") {
@@ -149,15 +141,18 @@ function parseAIResponse(result: unknown): TradeDraft {
   return {
     ...EMPTY_TRADE,
     ...value,
-    checklist: {
-      ...EMPTY_TRADE.checklist,
-      ...(value.checklist as Record<string, boolean> | undefined),
-    },
+    checklist: Object.fromEntries(
+      checklistItems.map((item) => [
+        item.id,
+        Boolean((value.checklist as Record<string, unknown> | undefined)?.[item.id]),
+      ])
+    ),
   } as TradeDraft;
 }
 
 function VoiceJournalPage() {
   const [status, setStatus] = useState<RecordingStatus>("idle");
+  const [checklistItems, setChecklistItems] = useState<ChecklistItem[]>([]);
 
   const [duration, setDuration] = useState(0);
 
@@ -190,7 +185,14 @@ function VoiceJournalPage() {
   const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
+    let active = true;
+    getUserSettings().then((result) => {
+      if (active) setChecklistItems(result.checklistItems || []);
+    }).catch(() => {
+      if (active) setChecklistItems([]);
+    });
     return () => {
+      active = false;
       if (timerRef.current !== null) {
         window.clearInterval(timerRef.current);
       }
@@ -430,7 +432,12 @@ function VoiceJournalPage() {
           },
           body: JSON.stringify({
             transcript,
-            prompt: TRADE_PROMPT + transcript,
+            prompt: TRADE_PROMPT.replace(
+            "Transcript:",
+            "USER CHECKLIST RULES:\nUse the following checklist IDs as exact keys in the JSON checklist object.\nDo not use the example keys unless they are listed here.\nChecklist items: " +
+              (checklistItems.map((item) => item.id + ": " + item.label).join("; ") || "No checklist items configured. Return an empty checklist object {}.") +
+              "\nReturn true only when the transcript explicitly confirms an item; otherwise return false.\n\nTranscript:"
+          ) + transcript,
           }),
         }
       );
@@ -444,7 +451,8 @@ function VoiceJournalPage() {
       }
 
       const draft = parseAIResponse(
-        result.trade ?? result.data ?? result.output ?? result
+        result.trade ?? result.data ?? result.output ?? result,
+        checklistItems
       );
 
       setTradeDraft(draft);
@@ -477,21 +485,11 @@ function VoiceJournalPage() {
   };
 
   // Update checklist.
-  const updateChecklist = (
-    field: keyof TradeDraft["checklist"],
-    value: boolean
-  ) => {
-    setTradeDraft((previous) => {
-      if (!previous) return previous;
-
-      return {
-        ...previous,
-        checklist: {
-          ...previous.checklist,
-          [field]: value,
-        },
-      };
-    });
+  const updateChecklist = (field: string, value: boolean) => {
+    setTradeDraft((previous) => previous ? {
+      ...previous,
+      checklist: { ...previous.checklist, [field]: value },
+    } : previous);
   };
 
   // STEP 3: Save edited trade to PostgreSQL.
@@ -996,35 +994,23 @@ function VoiceJournalPage() {
                     Trade Checklist
                   </h3>
 
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-
-                    {(
-                      [
-                        ["volume", "Volume"],
-                        ["time", "Timing"],
-                        ["trend", "Trend"],
-                        ["btc", "BTC Alignment"],
-                      ] as const
-                    ).map(([key, label]) => (
-                      <label
-                        key={key}
-                        className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 p-3 text-sm dark:border-white/10"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={tradeDraft.checklist[key]}
-                          disabled={!isEditing || saved}
-                          onChange={(e) =>
-                            updateChecklist(key, e.target.checked)
-                          }
-                          className="size-4 accent-blue-600"
-                        />
-
-                        {label}
-                      </label>
-                    ))}
-
-                  </div>
+                  {checklistItems.length > 0 ? (
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      {checklistItems.map((item) => (
+                        <label key={item.id} className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 p-3 text-sm dark:border-white/10">
+                          <input type="checkbox" checked={tradeDraft.checklist[item.id] ?? false}
+                            disabled={!isEditing || saved}
+                            onChange={(e) => updateChecklist(item.id, e.target.checked)}
+                            className="size-4 accent-blue-600" />
+                          {item.label}
+                        </label>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="rounded-xl border border-dashed border-slate-300 p-4 text-xs text-slate-400 dark:border-white/15">
+                      No checklist items yet. Add your personal entry conditions in Account & Checklist settings.
+                    </p>
+                  )}
                 </div>
 
                 {/* Notes */}
