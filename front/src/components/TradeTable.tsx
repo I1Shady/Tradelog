@@ -21,6 +21,7 @@ import {
     MoreHorizontal,
     ArrowDownUp,
     Pencil,
+    Trash2,
 } from "lucide-react";
 
 import type { ChecklistItem, Trade } from "../types/types";
@@ -84,6 +85,7 @@ interface TradeTableProps {
     filter: TradeFilter;
     search: string;
     onUpdateTrade: (trade: Trade) => Promise<void>;
+    onDeleteTrade: (trade: Trade) => Promise<void>;
 }
 
 function formatNumber(value: number | null | undefined): string {
@@ -203,9 +205,11 @@ function ValidationCell({
 function ActionsCell({
     row,
     onEdit,
+    onDelete,
 }: {
     row: Row<DataGridFeatures, Trade>;
     onEdit: (trade: Trade) => void;
+    onDelete: (trade: Trade) => Promise<void>;
 }) {
     const { copyToClipboard } = useCopyToClipboard();
 
@@ -288,14 +292,19 @@ function ActionsCell({
                 <DropdownMenuSeparator />
 
                 <DropdownMenuItem
-                    onClick={() =>
-                        toast.info(
-                            "Delete functionality is not connected yet"
-                        )
-                    }
+                    onClick={async () => {
+                        if (!window.confirm(`Delete trade ${trade.symbol} (#${trade.id})? This cannot be undone.`)) return;
+                        try {
+                            await onDelete(trade);
+                            toast.success("Trade deleted successfully");
+                        } catch (error) {
+                            toast.error(error instanceof Error ? error.message : "Failed to delete trade");
+                        }
+                    }}
                     variant="destructive"
                 >
-                    Delete
+                    <Trash2 className="mr-2 size-4" />
+                    Delete Trade
                 </DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>
@@ -308,6 +317,7 @@ function TradeTable({
     filter,
     search,
     onUpdateTrade,
+    onDeleteTrade,
 }: TradeTableProps) {
     const [pagination, setPagination] = useState<PaginationState>({
         pageIndex: 0,
@@ -602,21 +612,15 @@ function TradeTable({
                 enableSorting: true,
             },
             {
-                accessorKey: "positionMargin",
-                id: "positionMargin",
+                accessorKey: "riskPercent",
+                id: "riskPercent",
                 header: ({ column }) => (
-                    <DataGridColumnHeader title="Margin" column={column} />
+                    <DataGridColumnHeader title="Risk %" column={column} />
                 ),
-                cell: ({ row }) => (
-                    <ValidationCell
-                        tradeId={row.original.id}
-                        field="positionMargin"
-                        issue={getCellIssue(row.original, "positionMargin")}
-                    >
-                        {formatNumber(row.original.positionMargin)}
-                    </ValidationCell>
-                ),
-                size: 110,
+                cell: ({ row }) => row.original.riskPercent !== null
+                    ? `${formatNumber(row.original.riskPercent)}%`
+                    : "—",
+                size: 100,
                 enableSorting: true,
             },
             {
@@ -630,24 +634,6 @@ function TradeTable({
                         ? `${row.original.leverage}x`
                         : "—",
                 size: 100,
-                enableSorting: true,
-            },
-            {
-                accessorKey: "orderValue",
-                id: "orderValue",
-                header: ({ column }) => (
-                    <DataGridColumnHeader title="Order Value" column={column} />
-                ),
-                cell: ({ row }) => (
-                    <ValidationCell
-                        tradeId={row.original.id}
-                        field="orderValue"
-                        issue={getCellIssue(row.original, "orderValue")}
-                    >
-                        {formatNumber(row.original.orderValue)}
-                    </ValidationCell>
-                ),
-                size: 130,
                 enableSorting: true,
             },
             {
@@ -844,6 +830,7 @@ function TradeTable({
                     <ActionsCell
                         row={row}
                         onEdit={handleEditTrade}
+                        onDelete={onDeleteTrade}
                     />
                 ),
                 size: 60,
