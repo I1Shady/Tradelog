@@ -43,9 +43,8 @@ interface TradeDraft {
   timeframe: string | null;
   side: "LONG" | "SHORT";
   entry_price: number | null;
-  margin: number | null;
   leverage: number | null;
-  order_value: number | null;
+  risk_pct: number | null;
   order_type: string | null;
   mental: string | null;
   strategy: string | null;
@@ -66,9 +65,8 @@ const EMPTY_TRADE: TradeDraft = {
   timeframe: null,
   side: "LONG",
   entry_price: null,
-  margin: null,
   leverage: null,
-  order_value: null,
+  risk_pct: null,
   order_type: null,
   mental: null,
   strategy: null,
@@ -923,11 +921,9 @@ function VoiceJournalPage() {
 
                   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 
-                    {renderInput("Margin", "margin", "number")}
-
                     {renderInput("Leverage", "leverage", "number")}
 
-                    {renderInput("Order Value", "order_value", "number")}
+                    {renderInput("Risk % of equity", "risk_pct", "number")}
 
                     {renderInput("Stop Loss", "stop_loss", "number")}
 
