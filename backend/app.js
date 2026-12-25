@@ -56,7 +56,7 @@ async function verifyPassword(password, storedHash) {
   const actual = Buffer.from(await scrypt(password, Buffer.from(saltHex, "hex"), expected.length));
   return expected.length === actual.length && timingSafeEqual(expected, actual);
 }
-const publicUser = (user) => ({ id: Number(user.id), email: user.email, createdAt: user.created_at });
+const publicUser = (user) => ({ id: Number(user.id), email: user.email, createdAt: user.created_at, initialBalance: user.initial_balance == null ? null : Number(user.initial_balance) });
 async function createSession(userId, res) {
   const token = randomBytes(32).toString("hex");
   const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
@@ -69,7 +69,7 @@ async function loadUser(req, _res, next) {
     const token = cookies(req).tradelog_session;
     if (token && /^[a-f0-9]{64}$/i.test(token)) {
       const result = await db.query(`
-        SELECT users.id, users.email, users.created_at
+        SELECT users.id, users.email, users.created_at, users.initial_balance
         FROM sessions JOIN users ON users.id = sessions.user_id
         WHERE sessions.token_hash = $1 AND sessions.expires_at > NOW()
       `, [sha256(token)]);
@@ -127,7 +127,7 @@ app.post("/api/auth/register", authLimit, async (req, res, next) => {
       return res.status(400).json({ error: "Password must be between 10 and 128 characters." });
     const passwordHash = await hashPassword(password);
     const result = await db.query(
-      "INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING id, email, created_at",
+      "INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING id, email, created_at, initial_balance",
       [email, passwordHash]
     );
     const user = result.rows[0];
@@ -142,7 +142,7 @@ app.post("/api/auth/login", authLimit, async (req, res, next) => {
   try {
     const email = String(req.body?.email || "").trim().toLowerCase();
     const password = String(req.body?.password || "");
-    const result = await db.query("SELECT id, email, password_hash, created_at FROM users WHERE lower(email) = $1", [email]);
+    const result = await db.query("SELECT id, email, password_hash, created_at, initial_balance FROM users WHERE lower(email) = $1", [email]);
     const user = result.rows[0];
     if (!user || !(await verifyPassword(password, user.password_hash)))
       return res.status(401).json({ error: "Invalid email or password." });
@@ -151,6 +151,21 @@ app.post("/api/auth/login", authLimit, async (req, res, next) => {
   } catch (error) { next(error); }
 });
 app.get("/api/auth/me", (req, res) => res.json({ user: req.user ? publicUser(req.user) : null }));
+app.put("/api/account", requireAuth, async (req, res, next) => {
+  const initialBalance = Number(req.body?.initialBalance);
+  if (!Number.isFinite(initialBalance) || initialBalance < 1 || initialBalance > 1000000000) {
+    return res.status(400).json({ error: "Account balance must be between 1 and 1,000,000,000." });
+  }
+  try {
+    const result = await db.query(
+      "UPDATE users SET initial_balance = $1 WHERE id = $2 RETURNING id, email, created_at, initial_balance",
+      [initialBalance, req.user.id]
+    );
+    if (!result.rows[0]) return res.status(404).json({ error: "User not found." });
+    res.json({ user: publicUser(result.rows[0]) });
+  } catch (error) { next(error); }
+});
+
 app.post("/api/auth/logout", async (req, res, next) => {
   try {
     const token = cookies(req).tradelog_session;
