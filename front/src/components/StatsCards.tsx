@@ -10,14 +10,14 @@ import type { Trade } from "../types/types";
 
 interface StatsCardsProps {
   trades: Trade[];
+  initialBalance: number;
 }
 
-function StatsCards({ trades }: StatsCardsProps) {
+function StatsCards({ trades, initialBalance }: StatsCardsProps) {
   const closedTrades = trades.filter(
     (trade) => trade.status === "closed"
   );
 
-  const initialBalance = 1000;
 
   const totalPnl = closedTrades.reduce(
     (sum, trade) => sum + (Number(trade.pnl) || 0),
@@ -35,14 +35,29 @@ function StatsCards({ trades }: StatsCardsProps) {
     })
     .reduce((sum, trade) => sum + (Number(trade.pnl) || 0), 0);
 
-  const winners = closedTrades.filter(
-    (trade) => (Number(trade.pnl) || 0) > 0
-  ).length;
+  const outcomes = closedTrades.reduce(
+    (result, trade) => {
+      const exit = String(trade.exitType || "").toLowerCase().replace(/[\s_-]/g, "");
+      if (exit === "be" || exit.includes("breakeven")) return result;
+      if (exit.startsWith("tp") || exit.includes("takeprofit") || exit === "win" || exit === "won") {
+        result.wins += 1;
+        return result;
+      }
+      if (exit === "sl" || exit.includes("stoploss") || exit === "loss" || exit === "lost") {
+        result.losses += 1;
+        return result;
+      }
+      const pnl = Number(trade.pnl);
+      if (!Number.isFinite(pnl) || pnl === 0) return result;
+      if (pnl > 0) result.wins += 1;
+      else result.losses += 1;
+      return result;
+    },
+    { wins: 0, losses: 0 }
+  );
 
-  const winRate =
-    closedTrades.length > 0
-      ? (winners / closedTrades.length) * 100
-      : 0;
+  const decidedTrades = outcomes.wins + outcomes.losses;
+  const winRate = decidedTrades > 0 ? (outcomes.wins / decidedTrades) * 100 : 0;
 
   const totalTrades = trades.length;
 
@@ -73,7 +88,7 @@ function StatsCards({ trades }: StatsCardsProps) {
       iconClass:
         "bg-violet-50 text-violet-600 dark:bg-violet-400/10 dark:text-violet-400",
       valueClass: "text-slate-900 dark:text-white",
-      badge: `${closedTrades.length} closed`,
+      badge: `${decidedTrades} decided`,
       badgeClass:
         "bg-violet-50 text-violet-600 dark:bg-violet-400/10 dark:text-violet-400",
     },
