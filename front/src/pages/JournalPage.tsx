@@ -19,7 +19,7 @@ import {
 
 import { toast } from "sonner";
 
-import { getTrades, updateTrade, getUserSettings } from "@/lib/api";
+import { getTrades, updateTrade, deleteTrade, getUserSettings } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 
 import type { ChecklistItem, Trade } from "../types/types";
@@ -58,7 +58,12 @@ function JournalPage() {
         }).catch(() => {
             if (active) setChecklistItems([]);
         });
-        return () => { active = false; };
+        const handleDeleteTrade = async (trade: Trade) => {
+        await deleteTrade(trade.id);
+        setTrades((previousTrades) => previousTrades.filter((item) => item.id !== trade.id));
+    };
+
+    return () => { active = false; };
     }, []);
 
     // Load trades.
@@ -286,6 +291,7 @@ function JournalPage() {
                         filter={filter}
                         search={search}
                         onUpdateTrade={handleUpdateTrade}
+                        onDeleteTrade={handleDeleteTrade}
                     />
                 )}
 
