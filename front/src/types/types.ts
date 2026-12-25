@@ -1,4 +1,4 @@
-export interface Trade {
+export interface ChecklistItem {\n  id: string;\n  label: string;\n}\n\nexport interface Trade {
   id: number;
   date: string;
   symbol: string;
@@ -14,7 +14,7 @@ export interface Trade {
   mentalState: string | null;
   strategy: string | null;
   mistakes: string | null;
-  checkItems: { volume: boolean; time: boolean; trend: boolean; btc: boolean } | null;
+  checkItems: Record<string, boolean> | null;
   notes?: string | null;
   stopLoss: number | null;
   takeProfit: number | null;
