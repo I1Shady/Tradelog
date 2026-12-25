@@ -73,7 +73,7 @@ export default function UserSettingsDialog({
       toast.error("You can add up to 50 checklist items.");
       return;
     }
-    const base = label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "item";
+    const base = label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "item";
     const id = `${base}-${Date.now().toString(36)}`;
     setItems((current) => [...current, { id, label }]);
     setNewItem("");
