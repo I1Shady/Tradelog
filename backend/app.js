@@ -165,6 +165,40 @@ app.put("/api/account", requireAuth, async (req, res, next) => {
     res.json({ user: publicUser(result.rows[0]) });
   } catch (error) { next(error); }
 });
+app.get("/api/settings", requireAuth, async (req, res, next) => {
+  try {
+    const result = await db.query(
+      "SELECT checklist_items FROM users WHERE id = $1",
+      [req.user.id]
+    );
+    res.json({ checklistItems: result.rows[0]?.checklist_items || [] });
+  } catch (error) { next(error); }
+});
+
+app.put("/api/settings", requireAuth, async (req, res, next) => {
+  const items = req.body?.checklistItems;
+  if (!Array.isArray(items) || items.length > 50) {
+    return res.status(400).json({ error: "Checklist must contain 0 to 50 items." });
+  }
+  const seen = new Set();
+  for (const item of items) {
+    if (!item || typeof item.id !== "string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(item.id) ||
+        typeof item.label !== "string" || !item.label.trim() || item.label.trim().length > 80 ||
+        seen.has(item.id)) {
+      return res.status(400).json({ error: "Each checklist item needs a unique ID and a label of 1 to 80 characters." });
+    }
+    seen.add(item.id);
+  }
+  try {
+    const normalized = items.map(({ id, label }) => ({ id, label: label.trim() }));
+    const result = await db.query(
+      "UPDATE users SET checklist_items = $1::jsonb WHERE id = $2 RETURNING checklist_items",
+      [JSON.stringify(normalized), req.user.id]
+    );
+    res.json({ checklistItems: result.rows[0]?.checklist_items || [] });
+  } catch (error) { next(error); }
+});
+
 
 app.post("/api/auth/logout", async (req, res, next) => {
   try {
