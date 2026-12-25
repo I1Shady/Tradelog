@@ -91,9 +91,8 @@ function EditTradeDialog({
             | "entryPrice"
             | "stopLoss"
             | "takeProfit"
-            | "positionMargin"
             | "leverage"
-            | "orderValue"
+            | "riskPercent"
             | "positionToAcc"
             | "pnl",
         value: string
@@ -338,9 +337,8 @@ function EditTradeDialog({
                                     ["entryPrice", "Entry Price"],
                                     ["stopLoss", "Stop Loss"],
                                     ["takeProfit", "Take Profit"],
-                                    ["positionMargin", "Margin"],
                                     ["leverage", "Leverage"],
-                                    ["orderValue", "Order Value"],
+                                    ["riskPercent", "Risk % (of equity)"],
                                     ["positionToAcc", "Position %"],
                                 ] as const).map(([field, label]) => (
                                     <div key={field}>
