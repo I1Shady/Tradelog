@@ -10,13 +10,14 @@ import {
 
 import { toast } from "sonner";
 
-import type { Trade } from "@/types/types";
+import type { ChecklistItem, Trade } from "@/types/types";
 
 interface EditTradeDialogProps {
     trade: Trade | null;
     open: boolean;
     onOpenChange: (open: boolean) => void;
     onSave: (trade: Trade) => Promise<void>;
+    checklistItems: ChecklistItem[];
 }
 
 const inputClass =
@@ -47,6 +48,7 @@ function EditTradeDialog({
     open,
     onOpenChange,
     onSave,
+    checklistItems,
 }: EditTradeDialogProps) {
     const [form, setForm] = useState<Trade | null>(null);
     const [saving, setSaving] = useState(false);
@@ -56,14 +58,10 @@ function EditTradeDialog({
         if (open && trade) {
             setForm({
                 ...trade,
-                checkItems: trade.checkItems
-                    ? { ...trade.checkItems }
-                    : {
-                          volume: false,
-                          time: false,
-                          trend: false,
-                          btc: false,
-                      },
+                checkItems: {
+                    ...(trade.checkItems || {}),
+                    ...Object.fromEntries(checklistItems.map((item) => [item.id, trade.checkItems?.[item.id] ?? false])),
+                },
             });
 
             setSaveError(null);
@@ -121,24 +119,11 @@ function EditTradeDialog({
         updateField(field, value === "" ? null : value);
     }
 
-    function updateChecklist(
-        field: "volume" | "time" | "trend" | "btc",
-        checked: boolean
-    ) {
-        setForm((previous) => {
-            if (!previous) return previous;
-
-            return {
-                ...previous,
-                checkItems: {
-                    volume: previous.checkItems?.volume ?? false,
-                    time: previous.checkItems?.time ?? false,
-                    trend: previous.checkItems?.trend ?? false,
-                    btc: previous.checkItems?.btc ?? false,
-                    [field]: checked,
-                },
-            };
-        });
+    function updateChecklist(field: string, checked: boolean) {
+        setForm((previous) => previous ? {
+            ...previous,
+            checkItems: { ...(previous.checkItems || {}), [field]: checked },
+        } : previous);
     }
 
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -464,29 +449,22 @@ function EditTradeDialog({
                                 Checklist
                             </h3>
 
-                            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                                {([
-                                    ["volume", "Volume"],
-                                    ["time", "Timing"],
-                                    ["trend", "Trend"],
-                                    ["btc", "BTC Alignment"],
-                                ] as const).map(([field, label]) => (
-                                    <label
-                                        key={field}
-                                        className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs font-medium text-slate-600 dark:border-white/10 dark:bg-[#111c30] dark:text-slate-300"
-                                    >
-                                        <input
-                                            type="checkbox"
-                                            checked={form.checkItems?.[field] ?? false}
-                                            onChange={(e) =>
-                                                updateChecklist(field, e.target.checked)
-                                            }
-                                            className="size-4 accent-blue-600"
-                                        />
-                                        {label}
-                                    </label>
-                                ))}
-                            </div>
+                            {checklistItems.length > 0 ? (
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                    {checklistItems.map((item) => (
+                                        <label key={item.id} className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs font-medium text-slate-600 dark:border-white/10 dark:bg-[#111c30] dark:text-slate-300">
+                                            <input type="checkbox" checked={form.checkItems?.[item.id] ?? false}
+                                                onChange={(e) => updateChecklist(item.id, e.target.checked)}
+                                                className="size-4 accent-blue-600" />
+                                            {item.label}
+                                        </label>
+                                    ))}
+                                </div>
+                            ) : (
+                                <p className="rounded-lg border border-dashed border-slate-300 p-4 text-xs text-slate-400 dark:border-white/15">
+                                    Your checklist is empty. Add your entry conditions in Account & Checklist settings.
+                                </p>
+                            )}
                         </section>
 
                         {/* Screenshots */}
