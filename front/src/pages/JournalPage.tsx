@@ -380,6 +380,7 @@ function JournalPage() {
                 ) : (
                     <TradeTable
                         data={trades}
+                        checklistItems={checklistItems}
                         filter={filter}
                         search={search}
                         onUpdateTrade={handleUpdateTrade}
