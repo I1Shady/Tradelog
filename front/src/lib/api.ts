@@ -22,6 +22,12 @@ export async function getTrades(): Promise<Trade[]> {
 export async function getTrade(id: number): Promise<Trade> {
   return handleResponse(await fetch(`${getApiUrl()}/api/trades/${id}`, { credentials: "include" }));
 }
+export async function deleteTrade(id: number): Promise<{ success: boolean; id: number }> {
+  return handleResponse(await fetch(`${getApiUrl()}/api/trades/${id}`, {
+    method: "DELETE", credentials: "include", headers: requestHeaders,
+  }));
+}
+
 export async function updateTrade(id: number, trade: Trade): Promise<Trade> {
   return handleResponse(await fetch(`${getApiUrl()}/api/trades/${id}`, {
     method: "PUT", credentials: "include", headers: requestHeaders, body: JSON.stringify(trade),
