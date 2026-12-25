@@ -66,7 +66,7 @@ function EditTradeDialog({
 
             setSaveError(null);
         }
-    }, [open, trade]);
+    }, [open, trade, checklistItems]);
 
     if (!open || !trade || !form) {
         return null;
