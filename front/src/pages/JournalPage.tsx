@@ -26,6 +26,14 @@ import type { ChecklistItem, Trade } from "../types/types";
 
 type TradeFilter = "all" | "long" | "short" | "win" | "loss";
 
+const filters: { label: string; value: TradeFilter }[] = [
+    { label: "All", value: "all" },
+    { label: "Long", value: "long" },
+    { label: "Short", value: "short" },
+    { label: "Wins", value: "win" },
+    { label: "Losses", value: "loss" },
+];
+
 function JournalPage() {
     const { user, refreshUser } = useAuth();
     const [settingsOpen, setSettingsOpen] = useState(false);
