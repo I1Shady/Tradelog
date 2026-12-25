@@ -4,6 +4,7 @@ export interface AuthUser {
   id: number;
   email: string;
   createdAt: string;
+  initialBalance: number | null;
 }
 interface AuthContextValue {
   user: AuthUser | null;
