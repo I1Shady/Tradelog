@@ -23,9 +23,7 @@ Expected JSON structure:
   "timeframe": "4H",
   "side": "LONG",
   "entry_price": 95000,
-  "margin": null,
   "leverage": null,
-  "order_value": null,
   "order_type": null,
   "mental": null,
   "strategy": "Dow Theory",
@@ -40,6 +38,7 @@ Expected JSON structure:
   "stop_loss": null,
   "take_profit": null,
   "position_pct": null,
+  "risk_pct": null,
   "pnl_amount": null,
   "pnl_currency": null,
   "pnl_result": null
