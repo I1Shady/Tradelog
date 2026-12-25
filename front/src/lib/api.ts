@@ -27,3 +27,10 @@ export async function updateTrade(id: number, trade: Trade): Promise<Trade> {
     method: "PUT", credentials: "include", headers: requestHeaders, body: JSON.stringify(trade),
   }));
 }
+
+export async function updateAccountBalance(initialBalance: number): Promise<{ user: { initialBalance: number } }> {
+  return handleResponse(await fetch(`${getApiUrl()}/api/account`, {
+    method: "PUT", credentials: "include", headers: requestHeaders,
+    body: JSON.stringify({ initialBalance }),
+  }));
+}
