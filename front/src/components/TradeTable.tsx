@@ -23,7 +23,7 @@ import {
     Pencil,
 } from "lucide-react";
 
-import type { Trade } from "../types/types";
+import type { ChecklistItem, Trade } from "../types/types";
 
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 
@@ -80,6 +80,7 @@ type TradeFilter = "all" | "long" | "short" | "win" | "loss";
 
 interface TradeTableProps {
     data: Trade[];
+    checklistItems: ChecklistItem[];
     filter: TradeFilter;
     search: string;
     onUpdateTrade: (trade: Trade) => Promise<void>;
@@ -303,6 +304,7 @@ function ActionsCell({
 
 function TradeTable({
     data,
+    checklistItems,
     filter,
     search,
     onUpdateTrade,
@@ -959,6 +961,7 @@ function TradeTable({
                 open={editDialogOpen}
                 onOpenChange={handleEditDialogChange}
                 onSave={onUpdateTrade}
+                checklistItems={checklistItems}
             />
         </>
     );
