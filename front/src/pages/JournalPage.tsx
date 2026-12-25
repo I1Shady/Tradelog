@@ -17,7 +17,8 @@ import {
 
 import { toast } from "sonner";
 
-import { getTrades, updateTrade } from "@/lib/api";
+import { getTrades, updateTrade, updateAccountBalance } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
 
 import type { Trade } from "../types/types";
 
@@ -34,7 +35,14 @@ const filters: {
     { label: "Losers", value: "loss" },
 ];
 
+const accountSizes = [1000, 2500, 3000, 5000, 10000, 20000, 25000, 50000, 100000, 200000];
+
 function JournalPage() {
+    const { user, refreshUser } = useAuth();
+    const [selectedBalance, setSelectedBalance] = useState<number | "custom" | null>(null);
+    const [customBalance, setCustomBalance] = useState("");
+    const [savingAccount, setSavingAccount] = useState(false);
+    const [accountError, setAccountError] = useState("");
     const [filter, setFilter] = useState<TradeFilter>("all");
     const [search, setSearch] = useState("");
 
@@ -79,6 +87,25 @@ function JournalPage() {
         };
     }, []);
 
+    const saveAccountBalance = async () => {
+        const amount = selectedBalance === "custom" ? Number(customBalance) : selectedBalance;
+        if (amount === null || !Number.isFinite(amount) || amount < 1 || amount > 1000000000) {
+            setAccountError("Enter a valid balance greater than 0.");
+            return;
+        }
+        try {
+            setSavingAccount(true);
+            setAccountError("");
+            await updateAccountBalance(amount);
+            await refreshUser();
+            toast.success("Account balance saved");
+        } catch (err) {
+            setAccountError(err instanceof Error ? err.message : "Unable to save account balance.");
+        } finally {
+            setSavingAccount(false);
+        }
+    };
+
     // Update this user's trade in SQLite.
     const handleUpdateTrade = async (updatedTrade: Trade) => {
         const savedTrade = await updateTrade(
@@ -99,6 +126,42 @@ function JournalPage() {
     };
 
     return (
+        <>
+        {user && user.initialBalance == null && (
+            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
+                <section className="w-full max-w-xl rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-[#1c2a40] sm:p-8">
+                    <div className="mb-6">
+                        <p className="text-xs font-bold tracking-[0.18em] text-blue-600 dark:text-blue-400">ACCOUNT SETUP</p>
+                        <h2 className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">Set your starting balance</h2>
+                        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">Choose your trading account size. Your balance will then update with your realized P&amp;L.</p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                        {accountSizes.map((amount) => (
+                            <button key={amount} type="button" onClick={() => { setSelectedBalance(amount); setAccountError(""); }}
+                                className={selectedBalance === amount ? "rounded-xl border border-blue-600 bg-blue-50 px-3 py-3 text-sm font-semibold text-blue-700 dark:bg-blue-400/10 dark:text-blue-300" : "rounded-xl border border-slate-200 px-3 py-3 text-sm font-semibold text-slate-700 hover:border-blue-300 dark:border-white/10 dark:text-slate-200"}>
+                                ${amount.toLocaleString("en-US")}
+                            </button>
+                        ))}
+                        <button type="button" onClick={() => { setSelectedBalance("custom"); setAccountError(""); }}
+                            className={selectedBalance === "custom" ? "rounded-xl border border-blue-600 bg-blue-50 px-3 py-3 text-sm font-semibold text-blue-700 dark:bg-blue-400/10 dark:text-blue-300" : "rounded-xl border border-slate-200 px-3 py-3 text-sm font-semibold text-slate-700 hover:border-blue-300 dark:border-white/10 dark:text-slate-200"}>
+                            Custom amount
+                        </button>
+                    </div>
+                    {selectedBalance === "custom" && (
+                        <div className="mt-4">
+                            <label htmlFor="custom-account-balance" className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">Starting balance (USD)</label>
+                            <Input id="custom-account-balance" type="number" min="1" max="1000000000" value={customBalance}
+                                onChange={(event) => setCustomBalance(event.target.value)} placeholder="Enter amount" />
+                        </div>
+                    )}
+                    {accountError && <p className="mt-3 text-sm text-red-500">{accountError}</p>}
+                    <Button type="button" disabled={savingAccount || selectedBalance === null} onClick={() => void saveAccountBalance()}
+                        className="mt-6 h-11 w-full rounded-xl bg-blue-600 font-semibold text-white hover:bg-blue-700">
+                        {savingAccount ? "Saving..." : "Save account"}
+                    </Button>
+                </section>
+            </div>
+        )}
         <main className="min-h-screen bg-[#F4F6FA] px-4 py-8 text-slate-900 transition-colors duration-300 dark:bg-[#111c30] dark:text-white sm:px-6 lg:px-10">
 
             <div className="mx-auto max-w-[1600px]">
@@ -143,7 +206,7 @@ function JournalPage() {
                 </section>
 
                 {/* Statistics */}
-                <StatsCards trades={trades} />
+                <StatsCards trades={trades} initialBalance={user?.initialBalance ?? 1000} />
 
                 {/* Trade Controls */}
                 <section className="mb-6">
@@ -271,6 +334,7 @@ function JournalPage() {
 
             </div>
         </main>
+        </>
     );
 }
 
