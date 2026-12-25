@@ -743,22 +743,6 @@ function TradeTable({
                 enableSorting: false,
             },
             {
-                accessorKey: "positionToAcc",
-                id: "positionToAcc",
-                header: ({ column }) => (
-                    <DataGridColumnHeader title="Position %" column={column} />
-                ),
-                cell: ({ row }) => {
-                    const value = row.original.positionToAcc;
-
-                    return value !== null
-                        ? `${formatNumber(value)}%`
-                        : "—";
-                },
-                size: 120,
-                enableSorting: true,
-            },
-            {
                 accessorKey: "pnl",
                 id: "pnl",
                 header: ({ column }) => (
@@ -802,11 +786,11 @@ function TradeTable({
                 ),
                 cell: ({ row }) =>
                     row.original.status === "open" ? (
-                        <Badge variant="success-outline" className="rounded-md">
+                        <Badge variant="success-outline" className="rounded-md border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                             Open
                         </Badge>
                     ) : (
-                        <Badge variant="destructive-outline" className="rounded-md">
+                        <Badge variant="destructive-outline" className="rounded-md border-rose-500/40 bg-rose-500/10 text-rose-600 dark:text-rose-400">
                             Closed
                         </Badge>
                     ),
@@ -819,7 +803,33 @@ function TradeTable({
                 header: ({ column }) => (
                     <DataGridColumnHeader title="Exit Type" column={column} />
                 ),
-                cell: ({ row }) => row.original.exitType ?? "—",
+                cell: ({ row }) => {
+                    const exitType = row.original.exitType?.trim();
+
+                    if (!exitType) return "—";
+
+                    const normalized = exitType.toLowerCase().replace(/[ _-]+/g, "");
+                    const isTakeProfit = ["tp", "takeprofit"].includes(normalized);
+                    const isStopLoss = ["sl", "stoploss"].includes(normalized);
+                    const isBreakEven = ["be", "breakeven"].includes(normalized);
+                    const isManual = ["manual", "manualclose", "manualexit"].includes(normalized);
+
+                    const colorClass = isTakeProfit
+                        ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                        : isStopLoss
+                          ? "border-rose-500/40 bg-rose-500/10 text-rose-600 dark:text-rose-400"
+                          : isBreakEven
+                            ? "border-sky-500/40 bg-sky-500/10 text-sky-600 dark:text-sky-400"
+                            : isManual
+                              ? "border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                              : "border-slate-300 bg-slate-100 text-slate-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300";
+
+                    return (
+                        <Badge variant="outline" className={`rounded-md font-semibold ${colorClass}`}>
+                            {exitType.toUpperCase()}
+                        </Badge>
+                    );
+                },
                 size: 120,
                 enableSorting: true,
             },
