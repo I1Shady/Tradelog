@@ -58,12 +58,7 @@ function JournalPage() {
         }).catch(() => {
             if (active) setChecklistItems([]);
         });
-        const handleDeleteTrade = async (trade: Trade) => {
-        await deleteTrade(trade.id);
-        setTrades((previousTrades) => previousTrades.filter((item) => item.id !== trade.id));
-    };
-
-    return () => { active = false; };
+        return () => { active = false; };
     }, []);
 
     // Load trades.
@@ -121,6 +116,11 @@ function JournalPage() {
         );
 
         toast.success("Trade saved successfully");
+    };
+
+    const handleDeleteTrade = async (trade: Trade) => {
+        await deleteTrade(trade.id);
+        setTrades((previousTrades) => previousTrades.filter((item) => item.id !== trade.id));
     };
 
     return (
