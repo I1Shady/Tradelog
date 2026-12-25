@@ -1,4 +1,4 @@
-import type { Trade } from "@/types/types";
+import type { ChecklistItem, Trade } from "@/types/types";
 
 const API_BASE_URL = String(import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 function getApiUrl() {
@@ -32,5 +32,16 @@ export async function updateAccountBalance(initialBalance: number): Promise<{ us
   return handleResponse(await fetch(`${getApiUrl()}/api/account`, {
     method: "PUT", credentials: "include", headers: requestHeaders,
     body: JSON.stringify({ initialBalance }),
+  }));
+}
+
+export async function getUserSettings(): Promise<{ checklistItems: ChecklistItem[] }> {
+  return handleResponse(await fetch(`${getApiUrl()}/api/settings`, { credentials: "include" }));
+}
+
+export async function updateUserSettings(checklistItems: ChecklistItem[]): Promise<{ checklistItems: ChecklistItem[] }> {
+  return handleResponse(await fetch(`${getApiUrl()}/api/settings`, {
+    method: "PUT", credentials: "include", headers: requestHeaders,
+    body: JSON.stringify({ checklistItems }),
   }));
 }
