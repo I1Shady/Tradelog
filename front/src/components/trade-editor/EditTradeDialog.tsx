@@ -93,7 +93,6 @@ function EditTradeDialog({
             | "takeProfit"
             | "leverage"
             | "riskPercent"
-            | "positionToAcc"
             | "pnl",
         value: string
     ) {
@@ -339,7 +338,6 @@ function EditTradeDialog({
                                     ["takeProfit", "Take Profit"],
                                     ["leverage", "Leverage"],
                                     ["riskPercent", "Risk % (of equity)"],
-                                    ["positionToAcc", "Position %"],
                                 ] as const).map(([field, label]) => (
                                     <div key={field}>
                                         <label className={labelClass}>
