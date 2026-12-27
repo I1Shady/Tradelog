@@ -353,7 +353,14 @@ function TradeTable({
 
     const [editingTrade, setEditingTrade] = useState<Trade | null>(null);
 
-    const [editDialogOpen, setEditDialogOpen] = useState(false);\n    const [newColumnName, setNewColumnName] = useState("");\n    const [addColumnOpen, setAddColumnOpen] = useState(false);\n    const [cellEditor, setCellEditor] = useState<{ trade: Trade; columnId: string; label: string; value: string } | null>(null);\n    const [pendingRemove, setPendingRemove] = useState<{ id: string; label: string } | null>(null);\n    const [savingColumn, setSavingColumn] = useState(false);\n    const [pendingDeleteTrade, setPendingDeleteTrade] = useState<Trade | null>(null);\n    const [deletingTrade, setDeletingTrade] = useState(false);
+    const [editDialogOpen, setEditDialogOpen] = useState(false);
+    const [newColumnName, setNewColumnName] = useState("");
+    const [addColumnOpen, setAddColumnOpen] = useState(false);
+    const [cellEditor, setCellEditor] = useState<{ trade: Trade; columnId: string; label: string; value: string } | null>(null);
+    const [pendingRemove, setPendingRemove] = useState<{ id: string; label: string } | null>(null);
+    const [savingColumn, setSavingColumn] = useState(false);
+    const [pendingDeleteTrade, setPendingDeleteTrade] = useState<Trade | null>(null);
+    const [deletingTrade, setDeletingTrade] = useState(false);
 
     // Open edit dialog.
     const handleEditTrade = (trade: Trade) => {
@@ -1095,7 +1102,8 @@ function TradeTable({
             <InlineDialog open={!!pendingRemove} title="Remove custom column?" description={pendingRemove ? `“${pendingRemove.label}” will be removed from your table. Previously saved values remain stored in your trade records.` : undefined} onClose={() => { if (!savingColumn) setPendingRemove(null); }}>
                 <div className="flex justify-end gap-2"><Button type="button" variant="outline" className="rounded-lg" disabled={savingColumn} onClick={() => setPendingRemove(null)}>Keep column</Button><Button type="button" variant="destructive" className="rounded-lg" disabled={savingColumn} onClick={() => void removeCustomColumn()}>{savingColumn ? "Removing…" : "Remove column"}</Button></div>
             </InlineDialog>
-\n            {/* Edit dialog */}
+
+            {/* Edit dialog */}
             <EditTradeDialog
                 trade={editingTrade}
                 open={editDialogOpen}
