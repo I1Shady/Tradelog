@@ -22,6 +22,9 @@ import {
     ArrowDownUp,
     Pencil,
     Trash2,
+    Plus,
+    X,
+    Check,
 } from "lucide-react";
 
 import type { ChecklistItem, Trade, TradeColumnSettings } from "../types/types";
@@ -313,6 +316,25 @@ function ActionsCell({
     );
 }
 
+function InlineDialog({
+    open, title, description, children, onClose,
+}: {
+    open: boolean; title: string; description?: string; children: ReactNode; onClose: () => void;
+}) {
+    if (!open) return null;
+    return (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+            <section role="dialog" aria-modal="true" className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-[#1c2a40]">
+                <header className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4 dark:border-white/10">
+                    <div><h2 className="text-base font-bold text-slate-900 dark:text-white">{title}</h2>{description && <p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">{description}</p>}</div>
+                    <button type="button" onClick={onClose} className="flex size-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white" aria-label="Close dialog"><X className="size-4" /></button>
+                </header>
+                <div className="p-5">{children}</div>
+            </section>
+        </div>
+    );
+}
+
 function TradeTable({
     data,
     checklistItems,
@@ -339,7 +361,7 @@ function TradeTable({
 
     const [editingTrade, setEditingTrade] = useState<Trade | null>(null);
 
-    const [editDialogOpen, setEditDialogOpen] = useState(false);
+    const [editDialogOpen, setEditDialogOpen] = useState(false);\n    const [newColumnName, setNewColumnName] = useState("");\n    const [addColumnOpen, setAddColumnOpen] = useState(false);\n    const [cellEditor, setCellEditor] = useState<{ trade: Trade; columnId: string; label: string; value: string } | null>(null);\n    const [pendingRemove, setPendingRemove] = useState<{ id: string; label: string } | null>(null);\n    const [savingColumn, setSavingColumn] = useState(false);
 
     // Open edit dialog.
     const handleEditTrade = (trade: Trade) => {
@@ -867,14 +889,7 @@ function TradeTable({
                         type="button"
                         className="min-w-20 max-w-48 truncate text-left text-sm text-slate-600 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400"
                         title="Click to edit this custom value"
-                        onClick={async () => {
-                            const next = window.prompt(`Value for ${customColumn.label}`, value);
-                            if (next === null || next === value) return;
-                            await onUpdateTrade({
-                                ...row.original,
-                                customFields: { ...(row.original.customFields || {}), [customColumn.id]: next },
-                            });
-                        }}
+                        onClick={() => setCellEditor({ trade: row.original, columnId: customColumn.id, label: customColumn.label, value })}
                     >
                         {value || <span className="text-slate-400">Add value…</span>}
                     </button>
@@ -910,19 +925,38 @@ function TradeTable({
     };
 
     const addCustomColumn = async () => {
-        const label = window.prompt("Name your new column (e.g. Setup Quality or Test)");
-        if (!label?.trim()) return;
-        if (columnSettings.custom.length >= 30) {
-            toast.error("You can add up to 30 custom columns.");
-            return;
-        }
-        const id = `custom_${Date.now().toString(36)}`;
-        await onSaveColumnSettings({ ...columnSettings, custom: [...columnSettings.custom, { id, label: label.trim().slice(0, 40) }] });
+        const label = newColumnName.trim();
+        if (!label) { toast.error("Enter a column name."); return; }
+        if (columnSettings.custom.length >= 30) { toast.error("You can add up to 30 custom columns."); return; }
+        if (columnSettings.custom.some((item) => item.label.toLowerCase() === label.toLowerCase())) { toast.error("A column with this name already exists."); return; }
+        setSavingColumn(true);
+        try {
+            const id = `custom_${Date.now().toString(36)}`;
+            await onSaveColumnSettings({ ...columnSettings, custom: [...columnSettings.custom, { id, label: label.slice(0, 40) }] });
+            setNewColumnName(""); setAddColumnOpen(false);
+        } catch (error) { toast.error(error instanceof Error ? error.message : "Could not add column."); }
+        finally { setSavingColumn(false); }
     };
 
-    const removeCustomColumn = async (id: string) => {
-        if (!window.confirm("Remove this custom column from your table? Existing values will remain in stored trade records.")) return;
-        await onSaveColumnSettings({ ...columnSettings, custom: columnSettings.custom.filter((item) => item.id !== id) });
+    const removeCustomColumn = async () => {
+        if (!pendingRemove) return;
+        setSavingColumn(true);
+        try {
+            await onSaveColumnSettings({ ...columnSettings, custom: columnSettings.custom.filter((item) => item.id !== pendingRemove.id) });
+            setPendingRemove(null);
+        } catch (error) { toast.error(error instanceof Error ? error.message : "Could not remove column."); }
+        finally { setSavingColumn(false); }
+    };
+
+    const saveCellValue = async () => {
+        if (!cellEditor) return;
+        setSavingColumn(true);
+        try {
+            await onUpdateTrade({ ...cellEditor.trade, customFields: { ...(cellEditor.trade.customFields || {}), [cellEditor.columnId]: cellEditor.value } });
+            setCellEditor(null);
+            toast.success("Cell value saved");
+        } catch (error) { toast.error(error instanceof Error ? error.message : "Could not save value."); }
+        finally { setSavingColumn(false); }
     };
 
     const table = useTable({
@@ -983,7 +1017,7 @@ function TradeTable({
                                 <PopoverContent align="end" className="w-72 max-h-[70vh] overflow-y-auto">
                                     <div className="mb-3 flex items-center justify-between">
                                         <span className="text-sm font-semibold">Your table columns</span>
-                                        <Button size="sm" variant="ghost" onClick={() => void addCustomColumn()}>+ Add</Button>
+                                        <Button size="sm" variant="outline" className="h-8 rounded-lg" onClick={() => setAddColumnOpen(true)}><Plus className="mr-1 size-3.5" /> Add column</Button>
                                     </div>
                                     <div className="space-y-2">
                                         {allColumnOptions.map((item) => (
@@ -999,7 +1033,7 @@ function TradeTable({
                                             {columnSettings.custom.map((item) => (
                                                 <div key={item.id} className="flex items-center justify-between gap-2 py-1 text-sm">
                                                     <span className="truncate">{item.label}</span>
-                                                    <Button size="sm" variant="ghost" className="h-7 text-red-500" onClick={() => void removeCustomColumn(item.id)}>Remove</Button>
+                                                    <Button size="sm" variant="ghost" className="h-7 rounded-lg text-red-500 hover:bg-red-500/10" onClick={() => setPendingRemove({ id: item.id, label: item.label })}>Remove</Button>
                                                 </div>
                                             ))}
                                         </div>
@@ -1054,7 +1088,19 @@ function TradeTable({
                 </Card>
             </DataGrid>
 
-            {/* Edit dialog */}
+            <InlineDialog open={addColumnOpen} title="Add custom column" description="Create a field that belongs to your account. You can enter a different value for each trade." onClose={() => { if (!savingColumn) { setAddColumnOpen(false); setNewColumnName(""); } }}>
+                <form onSubmit={(event) => { event.preventDefault(); void addCustomColumn(); }} className="space-y-4">
+                    <div><label htmlFor="new-trade-column" className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Column name</label><input id="new-trade-column" autoFocus maxLength={40} value={newColumnName} onChange={(event) => setNewColumnName(event.target.value)} placeholder="e.g. Setup Quality, Confidence, Test" className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 dark:border-white/10 dark:bg-[#111c30] dark:text-white" /></div>
+                    <div className="flex justify-end gap-2"><Button type="button" variant="outline" className="rounded-lg" disabled={savingColumn} onClick={() => { setAddColumnOpen(false); setNewColumnName(""); }}>Cancel</Button><Button type="submit" className="rounded-lg" disabled={savingColumn || !newColumnName.trim()}>{savingColumn ? "Creating…" : <><Plus className="mr-1.5 size-4" /> Create column</>}</Button></div>
+                </form>
+            </InlineDialog>
+            <InlineDialog open={!!cellEditor} title={cellEditor ? `Edit ${cellEditor.label}` : "Edit value"} description="This value is saved only for this trade." onClose={() => { if (!savingColumn) setCellEditor(null); }}>
+                {cellEditor && <div className="space-y-4"><div><label htmlFor="custom-cell-value" className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Value</label><textarea id="custom-cell-value" autoFocus rows={4} value={cellEditor.value} onChange={(event) => setCellEditor({ ...cellEditor, value: event.target.value })} placeholder="Enter a value…" className="w-full resize-y rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 dark:border-white/10 dark:bg-[#111c30] dark:text-white" /></div><div className="flex justify-end gap-2"><Button type="button" variant="outline" className="rounded-lg" disabled={savingColumn} onClick={() => setCellEditor(null)}>Cancel</Button><Button type="button" className="rounded-lg" disabled={savingColumn} onClick={() => void saveCellValue()}>{savingColumn ? "Saving…" : <><Check className="mr-1.5 size-4" /> Save value</>}</Button></div></div>}
+            </InlineDialog>
+            <InlineDialog open={!!pendingRemove} title="Remove custom column?" description={pendingRemove ? `“${pendingRemove.label}” will be removed from your table. Previously saved values remain stored in your trade records.` : undefined} onClose={() => { if (!savingColumn) setPendingRemove(null); }}>
+                <div className="flex justify-end gap-2"><Button type="button" variant="outline" className="rounded-lg" disabled={savingColumn} onClick={() => setPendingRemove(null)}>Keep column</Button><Button type="button" variant="destructive" className="rounded-lg" disabled={savingColumn} onClick={() => void removeCustomColumn()}>{savingColumn ? "Removing…" : "Remove column"}</Button></div>
+            </InlineDialog>
+\n            {/* Edit dialog */}
             <EditTradeDialog
                 trade={editingTrade}
                 open={editDialogOpen}
