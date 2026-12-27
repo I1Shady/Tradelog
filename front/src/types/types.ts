@@ -27,6 +27,7 @@ export interface Trade {
   pnl: number | null;
   status: 'closed' | 'open';
   exitType?: string | null;
+  customFields?: Record<string, string>;
 }
 
 export interface CustomTradeColumn {
