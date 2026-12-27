@@ -168,10 +168,10 @@ app.put("/api/account", requireAuth, async (req, res, next) => {
 app.get("/api/settings", requireAuth, async (req, res, next) => {
   try {
     const result = await db.query(
-      "SELECT checklist_items FROM users WHERE id = $1",
+      "SELECT checklist_items, trade_column_settings FROM users WHERE id = $1",
       [req.user.id]
     );
-    res.json({ checklistItems: result.rows[0]?.checklist_items || [] });
+    res.json({ checklistItems: result.rows[0]?.checklist_items || [], columnSettings: result.rows[0]?.trade_column_settings || { hidden: [], custom: [] } });
   } catch (error) { next(error); }
 });
 
@@ -200,6 +200,27 @@ app.put("/api/settings", requireAuth, async (req, res, next) => {
 });
 
 
+app.put("/api/settings/columns", requireAuth, async (req, res, next) => {
+  const settings = req.body?.columnSettings;
+  if (!settings || !Array.isArray(settings.hidden) || !Array.isArray(settings.custom) || settings.hidden.length > 40 || settings.custom.length > 30) {
+    return res.status(400).json({ error: "Invalid table column settings." });
+  }
+  const seen = new Set();
+  for (const item of settings.custom) {
+    if (!item || typeof item.id !== "string" || !/^custom_[a-z0-9_-]{1,50}$/.test(item.id) ||
+        typeof item.label !== "string" || !item.label.trim() || item.label.trim().length > 40 || seen.has(item.id)) {
+      return res.status(400).json({ error: "Custom columns need unique IDs and labels up to 40 characters." });
+    }
+    seen.add(item.id);
+  }
+  if (settings.hidden.some((id) => typeof id !== "string" || id.length > 80)) return res.status(400).json({ error: "Invalid hidden column ID." });
+  try {
+    const normalized = { hidden: [...new Set(settings.hidden)], custom: settings.custom.map(({ id, label }) => ({ id, label: label.trim() })) };
+    const result = await db.query("UPDATE users SET trade_column_settings = $1::jsonb WHERE id = $2 RETURNING trade_column_settings", [JSON.stringify(normalized), req.user.id]);
+    res.json({ columnSettings: result.rows[0]?.trade_column_settings || normalized });
+  } catch (error) { next(error); }
+});
+
 app.post("/api/auth/logout", async (req, res, next) => {
   try {
     const token = cookies(req).tradelog_session;
@@ -221,7 +242,7 @@ function formatTradeRow(row) {
     stopLoss: row.stop_loss, takeProfit: row.take_profit, exitScreenshot: row.exit_screenshot,
     positionToAcc: row.position_pct, pnl: row.pnl_amount,
     status: row.status === "open" || row.status === "closed" ? row.status : row.pnl_amount !== null ? "closed" : "open",
-    exitType: row.pnl_result,
+    exitType: row.pnl_result, customFields: row.custom_fields || {},
   };
 }
 app.get("/api/trades", requireAuth, async (req, res, next) => {
@@ -250,12 +271,12 @@ app.post("/api/trades", requireAuth, async (req, res, next) => {
       b.entry_price ?? null, b.margin ?? null, b.leverage ?? null, b.order_value ?? null, b.order_type ?? null,
       b.mental ?? null, b.strategy ?? null, b.mistakes ?? null, b.checklist == null ? null : JSON.stringify(b.checklist),
       b.notes ?? null, b.stop_loss ?? null, b.take_profit ?? null, b.position_pct ?? null, b.risk_pct ?? null,
-      b.pnl_amount ?? null, b.pnl_currency ?? null, b.pnl_result ?? null, status];
+      b.pnl_amount ?? null, b.pnl_currency ?? null, b.pnl_result ?? null, status, JSON.stringify(b.custom_fields || {})];
     const result = await db.query(`
       INSERT INTO journal_entries (
         user_id, symbol, exchange, timeframe, side, entry_price, margin, leverage, order_value,
         order_type, mental, strategy, mistakes, checklist, notes, stop_loss, take_profit,
-        position_pct, risk_pct, pnl_amount, pnl_currency, pnl_result, status
+        position_pct, risk_pct, pnl_amount, pnl_currency, pnl_result, status, custom_fields
       ) VALUES (${values.map((_, i) => `$${i + 1}`).join(", ")}) RETURNING *
     `, values);
     res.status(201).json(formatTradeRow(result.rows[0]));
@@ -270,7 +291,7 @@ app.put("/api/trades/:id", requireAuth, async (req, res, next) => {
     orderType: "order_type", entryScreenshot: "entry_screenshot", mentalState: "mental", strategy: "strategy",
     mistakes: "mistakes", checkItems: "checklist", notes: "notes", stopLoss: "stop_loss",
     takeProfit: "take_profit", exitScreenshot: "exit_screenshot", positionToAcc: "position_pct",
-    riskPercent: "risk_pct", pnl: "pnl_amount", exitType: "pnl_result", status: "status",
+    riskPercent: "risk_pct", pnl: "pnl_amount", exitType: "pnl_result", status: "status", customFields: "custom_fields",
   };
   if (req.body?.status !== undefined && !["open", "closed"].includes(req.body.status)) {
     return res.status(400).json({ error: "Status must be either open or closed." });
@@ -279,7 +300,7 @@ app.put("/api/trades/:id", requireAuth, async (req, res, next) => {
     key !== "id" && Object.hasOwn(fieldMap, key) && value !== undefined);
   if (!entries.length) return res.status(400).json({ error: "No valid fields provided" });
   try {
-    const values = entries.map(([key, value]) => key === "checkItems" && value !== null ? JSON.stringify(value) : value);
+    const values = entries.map(([key, value]) => ["checkItems", "customFields"].includes(key) && value !== null ? JSON.stringify(value) : value);
     const assignments = entries.map(([key], index) => `"${fieldMap[key]}" = $${index + 1}`);
     values.push(id, req.user.id);
     const result = await db.query(
