@@ -214,7 +214,7 @@ function ActionsCell({
 }: {
     row: Row<DataGridFeatures, Trade>;
     onEdit: (trade: Trade) => void;
-    onDelete: (trade: Trade) => Promise<void>;
+    onDelete: (trade: Trade) => void;
 }) {
     const { copyToClipboard } = useCopyToClipboard();
 
@@ -297,15 +297,7 @@ function ActionsCell({
                 <DropdownMenuSeparator />
 
                 <DropdownMenuItem
-                    onClick={async () => {
-                        if (!window.confirm(`Delete trade ${trade.symbol} (#${trade.id})? This cannot be undone.`)) return;
-                        try {
-                            await onDelete(trade);
-                            toast.success("Trade deleted successfully");
-                        } catch (error) {
-                            toast.error(error instanceof Error ? error.message : "Failed to delete trade");
-                        }
-                    }}
+                    onClick={() => onDelete(trade)}
                     variant="destructive"
                 >
                     <Trash2 className="mr-2 size-4" />
@@ -361,7 +353,7 @@ function TradeTable({
 
     const [editingTrade, setEditingTrade] = useState<Trade | null>(null);
 
-    const [editDialogOpen, setEditDialogOpen] = useState(false);\n    const [newColumnName, setNewColumnName] = useState("");\n    const [addColumnOpen, setAddColumnOpen] = useState(false);\n    const [cellEditor, setCellEditor] = useState<{ trade: Trade; columnId: string; label: string; value: string } | null>(null);\n    const [pendingRemove, setPendingRemove] = useState<{ id: string; label: string } | null>(null);\n    const [savingColumn, setSavingColumn] = useState(false);
+    const [editDialogOpen, setEditDialogOpen] = useState(false);\n    const [newColumnName, setNewColumnName] = useState("");\n    const [addColumnOpen, setAddColumnOpen] = useState(false);\n    const [cellEditor, setCellEditor] = useState<{ trade: Trade; columnId: string; label: string; value: string } | null>(null);\n    const [pendingRemove, setPendingRemove] = useState<{ id: string; label: string } | null>(null);\n    const [savingColumn, setSavingColumn] = useState(false);\n    const [pendingDeleteTrade, setPendingDeleteTrade] = useState<Trade | null>(null);\n    const [deletingTrade, setDeletingTrade] = useState(false);
 
     // Open edit dialog.
     const handleEditTrade = (trade: Trade) => {
@@ -866,7 +858,7 @@ function TradeTable({
                     <ActionsCell
                         row={row}
                         onEdit={handleEditTrade}
-                        onDelete={onDeleteTrade}
+                        onDelete={setPendingDeleteTrade}
                     />
                 ),
                 size: 60,
@@ -1088,6 +1080,9 @@ function TradeTable({
                 </Card>
             </DataGrid>
 
+            <InlineDialog open={!!pendingDeleteTrade} title="Delete trade?" description={pendingDeleteTrade ? `Trade ${pendingDeleteTrade.symbol} (#${pendingDeleteTrade.id}) will be permanently deleted. This action cannot be undone.` : undefined} onClose={() => { if (!deletingTrade) setPendingDeleteTrade(null); }}>
+                <div className="flex justify-end gap-2"><Button type="button" variant="outline" className="rounded-lg" disabled={deletingTrade} onClick={() => setPendingDeleteTrade(null)}>Cancel</Button><Button type="button" variant="destructive" className="rounded-lg" disabled={deletingTrade} onClick={async () => { if (!pendingDeleteTrade) return; setDeletingTrade(true); try { await onDeleteTrade(pendingDeleteTrade); toast.success("Trade deleted successfully"); setPendingDeleteTrade(null); } catch (error) { toast.error(error instanceof Error ? error.message : "Failed to delete trade"); } finally { setDeletingTrade(false); } }}>{deletingTrade ? "Deleting…" : "Delete trade"}</Button></div>
+            </InlineDialog>
             <InlineDialog open={addColumnOpen} title="Add custom column" description="Create a field that belongs to your account. You can enter a different value for each trade." onClose={() => { if (!savingColumn) { setAddColumnOpen(false); setNewColumnName(""); } }}>
                 <form onSubmit={(event) => { event.preventDefault(); void addCustomColumn(); }} className="space-y-4">
                     <div><label htmlFor="new-trade-column" className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Column name</label><input id="new-trade-column" autoFocus maxLength={40} value={newColumnName} onChange={(event) => setNewColumnName(event.target.value)} placeholder="e.g. Setup Quality, Confidence, Test" className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 dark:border-white/10 dark:bg-[#111c30] dark:text-white" /></div>
