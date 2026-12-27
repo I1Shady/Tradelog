@@ -1,4 +1,4 @@
-import type { ChecklistItem, Trade } from "@/types/types";
+import type { ChecklistItem, Trade, TradeColumnSettings } from "@/types/types";
 
 const API_BASE_URL = String(import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 function getApiUrl() {
@@ -41,7 +41,7 @@ export async function updateAccountBalance(initialBalance: number): Promise<{ us
   }));
 }
 
-export async function getUserSettings(): Promise<{ checklistItems: ChecklistItem[] }> {
+export async function getUserSettings(): Promise<{ checklistItems: ChecklistItem[]; columnSettings: TradeColumnSettings }> {
   return handleResponse(await fetch(`${getApiUrl()}/api/settings`, { credentials: "include" }));
 }
 
@@ -49,5 +49,12 @@ export async function updateUserSettings(checklistItems: ChecklistItem[]): Promi
   return handleResponse(await fetch(`${getApiUrl()}/api/settings`, {
     method: "PUT", credentials: "include", headers: requestHeaders,
     body: JSON.stringify({ checklistItems }),
+  }));
+}
+
+export async function updateTradeColumnSettings(columnSettings: TradeColumnSettings): Promise<{ columnSettings: TradeColumnSettings }> {
+  return handleResponse(await fetch(`${getApiUrl()}/api/settings/columns`, {
+    method: "PUT", credentials: "include", headers: requestHeaders,
+    body: JSON.stringify({ columnSettings }),
   }));
 }
