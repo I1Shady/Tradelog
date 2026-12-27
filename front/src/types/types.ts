@@ -28,3 +28,15 @@ export interface Trade {
   status: 'closed' | 'open';
   exitType?: string | null;
 }
+
+export interface CustomTradeColumn {
+  id: string;
+  label: string;
+}
+
+export interface TradeColumnSettings {
+  hidden: string[];
+  custom: CustomTradeColumn[];
+}
+
+export const DEFAULT_TRADE_COLUMN_SETTINGS: TradeColumnSettings = { hidden: [], custom: [] };
