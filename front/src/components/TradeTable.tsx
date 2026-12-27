@@ -24,7 +24,7 @@ import {
     Trash2,
 } from "lucide-react";
 
-import type { ChecklistItem, Trade } from "../types/types";
+import type { ChecklistItem, Trade, TradeColumnSettings } from "../types/types";
 
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 
@@ -86,6 +86,8 @@ interface TradeTableProps {
     search: string;
     onUpdateTrade: (trade: Trade) => Promise<void>;
     onDeleteTrade: (trade: Trade) => Promise<void>;
+    columnSettings: TradeColumnSettings;
+    onSaveColumnSettings: (settings: TradeColumnSettings) => Promise<void>;
 }
 
 function formatNumber(value: number | null | undefined): string {
@@ -318,6 +320,8 @@ function TradeTable({
     search,
     onUpdateTrade,
     onDeleteTrade,
+    columnSettings,
+    onSaveColumnSettings,
 }: TradeTableProps) {
     const [pagination, setPagination] = useState<PaginationState>({
         pageIndex: 0,
@@ -852,9 +856,78 @@ function TradeTable({
         [issuesByCell]
     );
 
+    const customColumns = useMemo<ColumnDef<DataGridFeatures, Trade>[]>(() =>
+        columnSettings.custom.map((customColumn) => ({
+            id: customColumn.id,
+            header: customColumn.label,
+            cell: ({ row }) => {
+                const value = row.original.customFields?.[customColumn.id] ?? "";
+                return (
+                    <button
+                        type="button"
+                        className="min-w-20 max-w-48 truncate text-left text-sm text-slate-600 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400"
+                        title="Click to edit this custom value"
+                        onClick={async () => {
+                            const next = window.prompt(`Value for ${customColumn.label}`, value);
+                            if (next === null || next === value) return;
+                            await onUpdateTrade({
+                                ...row.original,
+                                customFields: { ...(row.original.customFields || {}), [customColumn.id]: next },
+                            });
+                        }}
+                    >
+                        {value || <span className="text-slate-400">Add value…</span>}
+                    </button>
+                );
+            },
+            size: 150,
+            enableSorting: false,
+        })),
+    [columnSettings.custom, onUpdateTrade]);
+
+    const allColumnOptions = [
+        { id: "date", label: "Date" }, { id: "symbol", label: "Symbol" },
+        { id: "exchange", label: "Exchange" }, { id: "timeframe", label: "Timeframe" },
+        { id: "side", label: "Side" }, { id: "entryPrice", label: "Entry Price" },
+        { id: "stopLoss", label: "Stop Loss" }, { id: "takeProfit", label: "Take Profit" },
+        { id: "riskPercent", label: "Risk %" }, { id: "leverage", label: "Leverage" },
+        { id: "orderType", label: "Order Type" }, { id: "mentalState", label: "Mental State" },
+        { id: "strategy", label: "Strategy" }, { id: "mistakes", label: "Mistakes" },
+        { id: "checkItems", label: "Checklist" }, { id: "notes", label: "Notes" },
+        { id: "pnl", label: "PnL" }, { id: "status", label: "Status" }, { id: "exitType", label: "Exit Type" },
+    ];
+
+    const visibleColumns = useMemo(() => {
+        const hidden = new Set(columnSettings.hidden);
+        return [...columns.filter((column) => !hidden.has(String(column.id ?? ""))), ...customColumns];
+    }, [columns, customColumns, columnSettings.hidden]);
+
+    const toggleColumn = async (id: string) => {
+        const hidden = columnSettings.hidden.includes(id)
+            ? columnSettings.hidden.filter((item) => item !== id)
+            : [...columnSettings.hidden, id];
+        await onSaveColumnSettings({ ...columnSettings, hidden });
+    };
+
+    const addCustomColumn = async () => {
+        const label = window.prompt("Name your new column (e.g. Setup Quality or Test)");
+        if (!label?.trim()) return;
+        if (columnSettings.custom.length >= 30) {
+            toast.error("You can add up to 30 custom columns.");
+            return;
+        }
+        const id = `custom_${Date.now().toString(36)}`;
+        await onSaveColumnSettings({ ...columnSettings, custom: [...columnSettings.custom, { id, label: label.trim().slice(0, 40) }] });
+    };
+
+    const removeCustomColumn = async (id: string) => {
+        if (!window.confirm("Remove this custom column from your table? Existing values will remain in stored trade records.")) return;
+        await onSaveColumnSettings({ ...columnSettings, custom: columnSettings.custom.filter((item) => item.id !== id) });
+    };
+
     const table = useTable({
         features: dataGridFeatures,
-        columns,
+        columns: visibleColumns,
         data: filteredData,
         pageCount: Math.ceil(
             filteredData.length / pagination.pageSize
@@ -905,6 +978,35 @@ function TradeTable({
                                     {rowPinning.top?.length} pinned
                                 </Badge>
                             )}
+                            <Popover>
+                                <PopoverTrigger render={<Button variant="outline" size="sm" className="ml-2 rounded-lg text-xs">Customize Columns</Button>} />
+                                <PopoverContent align="end" className="w-72 max-h-[70vh] overflow-y-auto">
+                                    <div className="mb-3 flex items-center justify-between">
+                                        <span className="text-sm font-semibold">Your table columns</span>
+                                        <Button size="sm" variant="ghost" onClick={() => void addCustomColumn()}>+ Add</Button>
+                                    </div>
+                                    <div className="space-y-2">
+                                        {allColumnOptions.map((item) => (
+                                            <label key={item.id} className="flex cursor-pointer items-center gap-2 text-sm">
+                                                <input type="checkbox" checked={!columnSettings.hidden.includes(item.id)} onChange={() => void toggleColumn(item.id)} />
+                                                <span>{item.label}</span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                    {columnSettings.custom.length > 0 && (
+                                        <div className="mt-4 border-t pt-3">
+                                            <p className="mb-2 text-xs font-semibold text-slate-500">Custom columns</p>
+                                            {columnSettings.custom.map((item) => (
+                                                <div key={item.id} className="flex items-center justify-between gap-2 py-1 text-sm">
+                                                    <span className="truncate">{item.label}</span>
+                                                    <Button size="sm" variant="ghost" className="h-7 text-red-500" onClick={() => void removeCustomColumn(item.id)}>Remove</Button>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                    <p className="mt-3 text-[11px] text-slate-400">Changes are saved to your account automatically. Click a custom cell to enter its value.</p>
+                                </PopoverContent>
+                            </Popover>
                         </div>
 
                         {(rowPinning.top?.length ?? 0) > 0 && (
