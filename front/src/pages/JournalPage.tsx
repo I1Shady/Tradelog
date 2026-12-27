@@ -15,14 +15,16 @@ import {
     X,
     RefreshCw,
     Settings2,
+    Download,
 } from "lucide-react";
 
 import { toast } from "sonner";
 
-import { getTrades, updateTrade, deleteTrade, getUserSettings } from "@/lib/api";
+import { getTrades, updateTrade, deleteTrade, getUserSettings, updateTradeColumnSettings } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 
-import type { ChecklistItem, Trade } from "../types/types";
+import type { ChecklistItem, Trade, TradeColumnSettings } from "../types/types";
+import { DEFAULT_TRADE_COLUMN_SETTINGS } from "../types/types";
 
 type TradeFilter = "all" | "long" | "short" | "win" | "loss";
 
@@ -38,6 +40,7 @@ function JournalPage() {
     const { user, refreshUser } = useAuth();
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [checklistItems, setChecklistItems] = useState<ChecklistItem[]>([]);
+    const [columnSettings, setColumnSettings] = useState<TradeColumnSettings>(DEFAULT_TRADE_COLUMN_SETTINGS);
     const [filter, setFilter] = useState<TradeFilter>("all");
     const [search, setSearch] = useState("");
 
@@ -54,7 +57,7 @@ function JournalPage() {
     useEffect(() => {
         let active = true;
         getUserSettings().then((result) => {
-            if (active) setChecklistItems(result.checklistItems || []);
+            if (active) { setChecklistItems(result.checklistItems || []); setColumnSettings(result.columnSettings || DEFAULT_TRADE_COLUMN_SETTINGS); }
         }).catch(() => {
             if (active) setChecklistItems([]);
         });
@@ -118,6 +121,43 @@ function JournalPage() {
         toast.success("Trade saved successfully");
     };
 
+    const handleSaveColumnSettings = async (next: TradeColumnSettings) => {
+        const saved = await updateTradeColumnSettings(next);
+        setColumnSettings(saved.columnSettings);
+        toast.success("Table layout saved");
+    };
+
+    const exportTradesCsv = () => {
+        if (!trades.length) { toast.error("There are no trades to export."); return; }
+        const rows = trades.map((trade) => ({
+            ...trade,
+            customFields: trade.customFields || {},
+        }));
+        const customKeys = [...new Set(rows.flatMap((trade) => Object.keys(trade.customFields)))];
+        const headers = ["ID", "Date", "Symbol", "Exchange", "Timeframe", "Side", "Entry Price", "Stop Loss", "Take Profit", "Leverage", "Risk %", "P&L", "Status", "Exit Type", "Order Type", "Strategy", "Mental State", "Mistakes", "Notes", ...columnSettings.custom.map((item) => item.label), ...customKeys.filter((key) => !columnSettings.custom.some((item) => item.id === key))];
+        const values = rows.map((trade) => [
+            trade.id, trade.date, trade.symbol, trade.exchange, trade.timeframe, trade.side,
+            trade.entryPrice, trade.stopLoss, trade.takeProfit, trade.leverage, trade.riskPercent,
+            trade.pnl, trade.status, trade.exitType, trade.orderType, trade.strategy,
+            trade.mentalState, trade.mistakes, trade.notes,
+            ...columnSettings.custom.map((item) => trade.customFields?.[item.id] ?? ""),
+            ...customKeys.filter((key) => !columnSettings.custom.some((item) => item.id === key)).map((key) => trade.customFields?.[key] ?? ""),
+        ]);
+        const escapeCsv = (value: unknown) => {
+            const text = value == null ? "" : String(value);
+            return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+        };
+        const csv = [headers, ...values].map((row) => row.map(escapeCsv).join(",")).join("\r\n");
+        const blob = new Blob(["\\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `tradelog-trades-${new Date().toISOString().slice(0, 10)}.csv`;
+        link.click();
+        URL.revokeObjectURL(url);
+        toast.success(`Exported ${trades.length} trades`);
+    };
+
     const handleDeleteTrade = async (trade: Trade) => {
         await deleteTrade(trade.id);
         setTrades((previousTrades) => previousTrades.filter((item) => item.id !== trade.id));
@@ -151,6 +191,7 @@ function JournalPage() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
+                    <Button variant="outline" onClick={exportTradesCsv} className="h-12 rounded-xl"><Download className="mr-2 size-4" />Export CSV</Button>
                     <Button variant="outline" onClick={() => setSettingsOpen(true)} className="h-12 rounded-xl">
                         <Settings2 className="mr-2 size-4" /> Account & Checklist
                     </Button>
@@ -292,6 +333,8 @@ function JournalPage() {
                         search={search}
                         onUpdateTrade={handleUpdateTrade}
                         onDeleteTrade={handleDeleteTrade}
+                        columnSettings={columnSettings}
+                        onSaveColumnSettings={handleSaveColumnSettings}
                     />
                 )}
 
