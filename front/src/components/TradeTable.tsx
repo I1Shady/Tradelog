@@ -1013,31 +1013,58 @@ function TradeTable({
                             )}
                             <Popover>
                                 <PopoverTrigger render={<Button variant="outline" size="sm" className="ml-2 rounded-lg text-xs">Customize Columns</Button>} />
-                                <PopoverContent align="end" className="w-72 max-h-[70vh] overflow-y-auto">
-                                    <div className="mb-3 flex items-center justify-between">
-                                        <span className="text-sm font-semibold">Your table columns</span>
-                                        <Button size="sm" variant="outline" className="h-8 rounded-lg" onClick={() => setAddColumnOpen(true)}><Plus className="mr-1 size-3.5" /> Add column</Button>
-                                    </div>
-                                    <div className="space-y-2">
-                                        {allColumnOptions.map((item) => (
-                                            <label key={item.id} className="flex cursor-pointer items-center gap-2 text-sm">
-                                                <input type="checkbox" checked={!columnSettings.hidden.includes(item.id)} onChange={() => void toggleColumn(item.id)} />
-                                                <span>{item.label}</span>
-                                            </label>
-                                        ))}
-                                    </div>
-                                    {columnSettings.custom.length > 0 && (
-                                        <div className="mt-4 border-t pt-3">
-                                            <p className="mb-2 text-xs font-semibold text-slate-500">Custom columns</p>
-                                            {columnSettings.custom.map((item) => (
-                                                <div key={item.id} className="flex items-center justify-between gap-2 py-1 text-sm">
-                                                    <span className="truncate">{item.label}</span>
-                                                    <Button size="sm" variant="ghost" className="h-7 rounded-lg text-red-500 hover:bg-red-500/10" onClick={() => setPendingRemove({ id: item.id, label: item.label })}>Remove</Button>
-                                                </div>
-                                            ))}
+                                <PopoverContent align="start" side="bottom" sideOffset={10} className="w-[min(390px,calc(100vw-1.5rem))] max-h-[min(72vh,620px)] overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 shadow-2xl shadow-slate-950/15 dark:border-slate-700 dark:bg-[#111c30] dark:shadow-black/40">
+                                    <div className="border-b border-slate-200 bg-slate-50/90 px-4 py-3 dark:border-slate-700 dark:bg-[#17243a]">
+                                        <div className="flex items-center justify-between gap-3">
+                                            <div className="min-w-0">
+                                                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Customize table</h3>
+                                                <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">{allColumnOptions.length - columnSettings.hidden.filter((id) => allColumnOptions.some((item) => item.id === id)).length + columnSettings.custom.length} columns visible</p>
+                                            </div>
+                                            <Button size="sm" className="h-8 shrink-0 rounded-lg px-3 text-xs" onClick={() => setAddColumnOpen(true)}><Plus className="mr-1.5 size-3.5" /> Add column</Button>
                                         </div>
-                                    )}
-                                    <p className="mt-3 text-[11px] text-slate-400">Changes are saved to your account automatically. Click a custom cell to enter its value.</p>
+                                        <div className="mt-3 flex items-center justify-between">
+                                            <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">Default columns</span>
+                                            <div className="flex gap-1">
+                                                <button type="button" className="rounded-md px-2 py-1 text-[11px] font-medium text-blue-600 transition hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-400/10" onClick={() => void onSaveColumnSettings({ ...columnSettings, hidden: [] })}>Show all</button>
+                                                <button type="button" className="rounded-md px-2 py-1 text-[11px] font-medium text-slate-500 transition hover:bg-slate-200/70 dark:text-slate-400 dark:hover:bg-white/5" onClick={() => void onSaveColumnSettings({ ...columnSettings, hidden: allColumnOptions.map((item) => item.id) })}>Hide all</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="max-h-[min(48vh,410px)] overflow-y-auto p-3">
+                                        <div className="grid grid-cols-2 gap-2">
+                                            {allColumnOptions.map((item) => {
+                                                const checked = !columnSettings.hidden.includes(item.id);
+                                                return (
+                                                    <label key={item.id} className={`flex min-w-0 cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 text-xs font-medium transition-all ${checked ? "border-blue-500/30 bg-blue-500/[0.07] text-slate-800 dark:border-blue-400/30 dark:bg-blue-400/[0.08] dark:text-slate-100" : "border-slate-200 bg-white text-slate-500 hover:border-slate-300 dark:border-slate-700 dark:bg-white/[0.02] dark:text-slate-400 dark:hover:border-slate-600"}`}>
+                                                        <input type="checkbox" checked={checked} onChange={() => void toggleColumn(item.id)} className="size-3.5 shrink-0 cursor-pointer rounded accent-blue-600" />
+                                                        <span className="truncate">{item.label}</span>
+                                                    </label>
+                                                );
+                                            })}
+                                        </div>
+                                        {columnSettings.custom.length > 0 && (
+                                            <div className="mt-4 border-t border-slate-200 pt-3 dark:border-slate-700">
+                                                <div className="mb-2 flex items-center justify-between">
+                                                    <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">Your custom columns</span>
+                                                    <span className="text-[10px] text-slate-400">{columnSettings.custom.length}/30</span>
+                                                </div>
+                                                <div className="space-y-1.5">
+                                                    {columnSettings.custom.map((item) => (
+                                                        <div key={item.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-white/[0.03]">
+                                                            <div className="flex min-w-0 items-center gap-2">
+                                                                <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-violet-500/10 text-[10px] font-bold text-violet-600 dark:text-violet-300">C</span>
+                                                                <span className="truncate text-xs font-medium text-slate-700 dark:text-slate-200">{item.label}</span>
+                                                            </div>
+                                                            <button type="button" aria-label={`Remove ${item.label}`} className="shrink-0 rounded-lg px-2 py-1 text-[11px] font-medium text-rose-500 transition hover:bg-rose-500/10" onClick={() => setPendingRemove({ id: item.id, label: item.label })}>Remove</button>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                    <div className="border-t border-slate-200 bg-slate-50/80 px-4 py-2.5 dark:border-slate-700 dark:bg-[#17243a]">
+                                        <p className="text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">Your layout is saved automatically to this account. Custom column values are edited directly in the table.</p>
+                                    </div>
                                 </PopoverContent>
                             </Popover>
                         </div>
