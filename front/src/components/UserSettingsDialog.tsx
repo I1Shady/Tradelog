@@ -35,7 +35,7 @@ export default function UserSettingsDialog({
   useEffect(() => {
     if (open) {
       setBalance(String(initialBalance ?? ""));
-      setItems(checklistItems.map((item) => ({ ...item })));
+      setItems(checklistItems.map((item) => ({ ...item, weight: item.weight ?? 10 })));
       setAccountError("");
       setNewItem("");
     }
@@ -75,12 +75,16 @@ export default function UserSettingsDialog({
     }
     const base = label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "item";
     const id = `${base}-${Date.now().toString(36)}`;
-    setItems((current) => [...current, { id, label }]);
+    setItems((current) => [...current, { id, label, weight: 10 }]);
     setNewItem("");
   };
 
   const updateLabel = (id: string, label: string) => {
     setItems((current) => current.map((item) => item.id === id ? { ...item, label } : item));
+  };
+
+  const updateWeight = (id: string, weight: number) => {
+    setItems((current) => current.map((item) => item.id === id ? { ...item, weight } : item));
   };
 
   const moveItem = (index: number, direction: -1 | 1) => {
@@ -153,18 +157,25 @@ export default function UserSettingsDialog({
           <section>
             <div className="mb-4">
               <h3 className="font-bold text-slate-900 dark:text-white">My entry checklist</h3>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Build your own checklist. These items will appear when you review or save a trade.</p>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Set each condition's relative importance. Higher points have a bigger impact on your entry score.</p>
             </div>
             <div className="space-y-2">
               {items.map((item, index) => (
-                <div key={item.id} className="flex items-center gap-2 rounded-xl border border-slate-200 p-2 dark:border-white/10">
-                  <div className="flex flex-1 items-center gap-2">
-                    <span className="w-6 text-center text-xs tabular-nums text-slate-400">{index + 1}</span>
+                <div key={item.id} className="flex flex-col gap-2 rounded-xl border border-slate-200 p-3 dark:border-white/10 sm:flex-row sm:items-center">
+                  <div className="flex min-w-0 flex-1 items-center gap-2">
+                    <span className="w-6 shrink-0 text-center text-xs tabular-nums text-slate-400">{index + 1}</span>
                     <Input value={item.label} maxLength={80} onChange={(event) => updateLabel(item.id, event.target.value)} aria-label={`Checklist item ${index + 1}`} />
                   </div>
-                  <button type="button" onClick={() => moveItem(index, -1)} disabled={index === 0} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 disabled:opacity-30 dark:hover:bg-white/10" aria-label="Move up"><ChevronUp className="size-4" /></button>
-                  <button type="button" onClick={() => moveItem(index, 1)} disabled={index === items.length - 1} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 disabled:opacity-30 dark:hover:bg-white/10" aria-label="Move down"><ChevronDown className="size-4" /></button>
-                  <button type="button" onClick={() => setItems((current) => current.filter((entry) => entry.id !== item.id))} className="rounded-lg p-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-400/10" aria-label="Remove item"><Trash2 className="size-4" /></button>
+                  <div className="flex items-center gap-2 sm:w-36">
+                    <label className="shrink-0 text-[11px] font-semibold text-slate-500 dark:text-slate-400">Importance</label>
+                    <Input type="number" min="1" max="100" step="1" value={item.weight ?? 10} onChange={(event) => updateWeight(item.id, Math.min(100, Math.max(1, Number(event.target.value) || 1)))} className="h-9 w-16 text-center tabular-nums" aria-label={`Importance weight for ${item.label}`} />
+                    <span className="text-xs text-slate-400">pts</span>
+                  </div>
+                  <div className="flex items-center justify-end gap-1">
+                    <button type="button" onClick={() => moveItem(index, -1)} disabled={index === 0} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 disabled:opacity-30 dark:hover:bg-white/10" aria-label="Move up"><ChevronUp className="size-4" /></button>
+                    <button type="button" onClick={() => moveItem(index, 1)} disabled={index === items.length - 1} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 disabled:opacity-30 dark:hover:bg-white/10" aria-label="Move down"><ChevronDown className="size-4" /></button>
+                    <button type="button" onClick={() => setItems((current) => current.filter((entry) => entry.id !== item.id))} className="rounded-lg p-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-400/10" aria-label="Remove item"><Trash2 className="size-4" /></button>
+                  </div>
                 </div>
               ))}
               {items.length === 0 && <p className="rounded-xl border border-dashed border-slate-300 p-5 text-center text-sm text-slate-400 dark:border-white/15">Your checklist is empty. Add the conditions you personally check before entering a trade.</p>}
@@ -173,6 +184,7 @@ export default function UserSettingsDialog({
               <Input value={newItem} maxLength={80} onChange={(event) => setNewItem(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addItem(); } }} placeholder="Add a checklist condition..." />
               <Button type="button" variant="outline" onClick={addItem} disabled={!newItem.trim() || items.length >= 50} className="rounded-xl"><Plus className="mr-2 size-4" />Add item</Button>
             </div>
+            <div className="mt-3 flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-xs dark:bg-white/[0.04]"><span className="text-slate-500 dark:text-slate-400">Total importance points</span><strong className="tabular-nums text-slate-800 dark:text-slate-100">{items.reduce((sum, item) => sum + (item.weight ?? 10), 0)}</strong></div>
             <div className="mt-4 flex justify-end">
               <Button type="button" onClick={() => void saveChecklist()} disabled={savingChecklist} className="rounded-xl bg-blue-600 text-white hover:bg-blue-700">
                 <Check className="mr-2 size-4" />{savingChecklist ? "Saving..." : "Save checklist"}
