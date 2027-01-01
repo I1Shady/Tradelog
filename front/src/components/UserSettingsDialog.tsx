@@ -157,7 +157,7 @@ export default function UserSettingsDialog({
           <section>
             <div className="mb-4">
               <h3 className="font-bold text-slate-900 dark:text-white">My entry checklist</h3>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Set each condition's relative importance. Higher points have a bigger impact on your entry score.</p>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Choose how important each condition is. This is a priority label and does not change the completion percentage.</p>
             </div>
             <div className="space-y-2">
               {items.map((item, index) => (
@@ -166,12 +166,13 @@ export default function UserSettingsDialog({
                     <span className="w-6 shrink-0 text-center text-xs tabular-nums text-slate-400">{index + 1}</span>
                     <Input value={item.label} maxLength={80} onChange={(event) => updateLabel(item.id, event.target.value)} aria-label={`Checklist item ${index + 1}`} />
                   </div>
-                  <div className="flex shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 dark:border-white/10 dark:bg-slate-950/25 sm:w-[156px] sm:justify-between">
-                    <div className="flex flex-col leading-none">
-                      <span className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">Weight</span>
-                      <span className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">1–100 pts</span>
-                    </div>
-                    <Input type="number" min="1" max="100" step="1" value={item.weight ?? 10} onChange={(event) => updateWeight(item.id, Math.min(100, Math.max(1, Number(event.target.value) || 1)))} className="h-9 w-[62px] rounded-lg border-slate-200 bg-white px-1 text-center text-sm font-bold tabular-nums shadow-sm [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none dark:border-white/10 dark:bg-white/[0.06]" aria-label={`Importance weight for ${item.label}`} />
+                  <div className="flex shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-white/10 dark:bg-slate-950/25" role="group" aria-label={`Importance for ${item.label}`}>
+                    {[{ label: "Low", value: 5 }, { label: "Normal", value: 10 }, { label: "High", value: 15 }].map((priority) => (
+                      <button key={priority.value} type="button" onClick={() => updateWeight(item.id, priority.value)} aria-pressed={(item.weight ?? 10) === priority.value}
+                        className={`rounded-lg px-2.5 py-2 text-[11px] font-semibold transition-colors ${(item.weight ?? 10) === priority.value ? "bg-blue-600 text-white shadow-sm" : "text-slate-500 hover:bg-white hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-slate-100"}`}>
+                        {priority.label}
+                      </button>
+                    ))}
                   </div>
                   <div className="flex items-center justify-end gap-1">
                     <button type="button" onClick={() => moveItem(index, -1)} disabled={index === 0} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 disabled:opacity-30 dark:hover:bg-white/10" aria-label="Move up"><ChevronUp className="size-4" /></button>
@@ -186,7 +187,7 @@ export default function UserSettingsDialog({
               <Input value={newItem} maxLength={80} onChange={(event) => setNewItem(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addItem(); } }} placeholder="Add a checklist condition..." />
               <Button type="button" variant="outline" onClick={addItem} disabled={!newItem.trim() || items.length >= 50} className="rounded-xl"><Plus className="mr-2 size-4" />Add item</Button>
             </div>
-            <div className="mt-3 flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-xs dark:bg-white/[0.04]"><span className="text-slate-500 dark:text-slate-400">Total importance points</span><strong className="tabular-nums text-slate-800 dark:text-slate-100">{items.reduce((sum, item) => sum + (item.weight ?? 10), 0)}</strong></div>
+            <div className="mt-3 flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-xs dark:bg-white/[0.04]"><span className="text-slate-500 dark:text-slate-400">Priority levels</span><span className="text-slate-500 dark:text-slate-400">Low · Normal · High</span></div>
             <div className="mt-4 flex justify-end">
               <Button type="button" onClick={() => void saveChecklist()} disabled={savingChecklist} className="rounded-xl bg-blue-600 text-white hover:bg-blue-700">
                 <Check className="mr-2 size-4" />{savingChecklist ? "Saving..." : "Save checklist"}
