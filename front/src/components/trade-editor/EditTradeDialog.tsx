@@ -6,6 +6,7 @@ import {
     Save,
     Loader2,
     AlertCircle,
+    Check,
 } from "lucide-react";
 
 import { toast } from "sonner";
@@ -446,15 +447,24 @@ function EditTradeDialog({
                             </h3>
 
                             {checklistItems.length > 0 ? (
-                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                    {checklistItems.map((item) => (
-                                        <label key={item.id} className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs font-medium text-slate-600 dark:border-white/10 dark:bg-[#111c30] dark:text-slate-300">
-                                            <input type="checkbox" checked={form.checkItems?.[item.id] ?? false}
-                                                onChange={(e) => updateChecklist(item.id, e.target.checked)}
-                                                className="size-4 accent-blue-600" />
-                                            {item.label}
-                                        </label>
-                                    ))}
+                                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                    {checklistItems.map((item) => {
+                                        const checked = form.checkItems?.[item.id] ?? false;
+                                        return (
+                                            <button key={item.id} type="button" aria-pressed={checked}
+                                                onClick={() => updateChecklist(item.id, !checked)}
+                                                className={`flex min-w-0 items-center gap-3 rounded-xl border p-3 text-left transition-all ${checked ? "border-emerald-500/30 bg-emerald-500/[0.06] dark:border-emerald-400/30 dark:bg-emerald-400/[0.07]" : "border-slate-200 bg-slate-50 hover:border-rose-300 dark:border-white/10 dark:bg-[#111c30] dark:hover:border-rose-400/30"}`}>
+                                                <span className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${checked ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "bg-rose-500/10 text-rose-500"}`}>
+                                                    {checked ? <Check className="size-4" /> : <X className="size-4" />}
+                                                </span>
+                                                <span className="min-w-0 flex-1">
+                                                    <span className="block truncate text-xs font-semibold text-slate-700 dark:text-slate-200">{item.label}</span>
+                                                    <span className="mt-0.5 block text-[10px] text-slate-400">Importance · {item.weight ?? 10} pts</span>
+                                                </span>
+                                                <span className={`shrink-0 rounded-md px-2 py-1 text-[10px] font-bold ${checked ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "bg-rose-500/10 text-rose-500"}`}>{checked ? "PASS" : "MISS"}</span>
+                                            </button>
+                                        );
+                                    })}
                                 </div>
                             ) : (
                                 <p className="rounded-lg border border-dashed border-slate-300 p-4 text-xs text-slate-400 dark:border-white/15">
