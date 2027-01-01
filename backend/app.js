@@ -184,13 +184,14 @@ app.put("/api/settings", requireAuth, async (req, res, next) => {
   for (const item of items) {
     if (!item || typeof item.id !== "string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(item.id) ||
         typeof item.label !== "string" || !item.label.trim() || item.label.trim().length > 80 ||
+        (item.weight !== undefined && (!Number.isInteger(item.weight) || item.weight < 1 || item.weight > 100)) ||
         seen.has(item.id)) {
-      return res.status(400).json({ error: "Each checklist item needs a unique ID and a label of 1 to 80 characters." });
+      return res.status(400).json({ error: "Each checklist item needs a unique ID, a valid label, and an importance weight from 1 to 100." });
     }
     seen.add(item.id);
   }
   try {
-    const normalized = items.map(({ id, label }) => ({ id, label: label.trim() }));
+    const normalized = items.map(({ id, label, weight }) => ({ id, label: label.trim(), weight: Number.isInteger(weight) ? weight : 10 }));
     const result = await db.query(
       "UPDATE users SET checklist_items = $1::jsonb WHERE id = $2 RETURNING checklist_items",
       [JSON.stringify(normalized), req.user.id]
