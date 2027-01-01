@@ -735,17 +735,50 @@ function TradeTable({
                 id: "checkItems",
                 header: "Checklist",
                 cell: ({ row }) => {
-                    const checks = row.original.checkItems;
-
+                    const checks = row.original.checkItems || {};
                     if (!checklistItems.length) return "—";
 
-                    const completed = checklistItems.filter((item) => checks?.[item.id]).length;
-                    const total = checklistItems.length;
+                    const totalWeight = checklistItems.reduce((sum, item) => sum + (item.weight ?? 10), 0);
+                    const earnedWeight = checklistItems.reduce((sum, item) => sum + (checks[item.id] ? (item.weight ?? 10) : 0), 0);
+                    const score = totalWeight ? Math.round((earnedWeight / totalWeight) * 100) : 0;
+                    const completed = checklistItems.filter((item) => checks[item.id]).length;
 
                     return (
-                        <span className="font-semibold tabular-nums text-slate-500 dark:text-slate-400">
-                            {completed}/{total}
-                        </span>
+                        <Popover>
+                            <PopoverTrigger render={
+                                <button type="button" aria-label={`View entry checklist: ${score}% weighted score`}
+                                    className={`inline-flex min-w-[82px] items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left transition-colors hover:shadow-sm ${score >= 80 ? "border-emerald-500/20 bg-emerald-500/[0.06] text-emerald-600 dark:text-emerald-400" : score >= 50 ? "border-amber-500/20 bg-amber-500/[0.06] text-amber-600 dark:text-amber-400" : "border-slate-200 bg-slate-50 text-slate-500 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-400"}`}>
+                                    <span className="text-xs font-bold tabular-nums">{score}%</span>
+                                    <span className="text-[10px] tabular-nums opacity-70">{completed}/{checklistItems.length}</span>
+                                </button>
+                            } />
+                            <PopoverContent side="top" align="start" sideOffset={8} className="w-[min(320px,calc(100vw-2rem))] rounded-xl border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-700 dark:bg-[#111c30]">
+                                <div className="mb-3 flex items-center justify-between gap-3">
+                                    <div>
+                                        <p className="text-xs font-bold text-slate-800 dark:text-slate-100">Entry checklist</p>
+                                        <p className="mt-0.5 text-[10px] text-slate-400">{completed} of {checklistItems.length} conditions passed</p>
+                                    </div>
+                                    <span className={`rounded-lg px-2.5 py-1 text-sm font-bold tabular-nums ${score >= 80 ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : score >= 50 ? "bg-amber-500/10 text-amber-600 dark:text-amber-400" : "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300"}`}>{score}%</span>
+                                </div>
+                                <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
+                                    <div className={`h-full rounded-full ${score >= 80 ? "bg-emerald-500" : score >= 50 ? "bg-amber-500" : "bg-slate-400"}`} style={{ width: `${score}%` }} />
+                                </div>
+                                <div className="space-y-2">
+                                    {checklistItems.map((item) => {
+                                        const passed = Boolean(checks[item.id]);
+                                        return (
+                                            <div key={item.id} className="flex items-center gap-2">
+                                                <span className={`flex size-6 shrink-0 items-center justify-center rounded-md ${passed ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "bg-rose-500/10 text-rose-500"}`}>
+                                                    {passed ? <Check className="size-3.5" /> : <X className="size-3.5" />}
+                                                </span>
+                                                <span className="min-w-0 flex-1 truncate text-xs text-slate-700 dark:text-slate-200">{item.label}</span>
+                                                <span className="shrink-0 text-[10px] font-semibold tabular-nums text-slate-400">{item.weight ?? 10} pts</span>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </PopoverContent>
+                        </Popover>
                     );
                 },
                 size: 110,

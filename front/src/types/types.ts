@@ -1,6 +1,7 @@
 export interface ChecklistItem {
   id: string;
   label: string;
+  weight: number;
 }
 
 export interface Trade {
