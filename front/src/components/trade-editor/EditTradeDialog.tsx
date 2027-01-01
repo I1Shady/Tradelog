@@ -459,7 +459,7 @@ function EditTradeDialog({
                                                 </span>
                                                 <span className="min-w-0 flex-1">
                                                     <span className="block truncate text-xs font-semibold text-slate-700 dark:text-slate-200">{item.label}</span>
-                                                    <span className="mt-0.5 block text-[10px] text-slate-400">Importance · {item.weight ?? 10} pts</span>
+                                                    <span className="mt-0.5 block text-[10px] text-slate-400">{(item.weight ?? 10) <= 5 ? "Low priority" : (item.weight ?? 10) >= 15 ? "High priority" : "Normal priority"}</span>
                                                 </span>
                                                 <span className={`shrink-0 rounded-md px-2 py-1 text-[10px] font-bold ${checked ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "bg-rose-500/10 text-rose-500"}`}>{checked ? "PASS" : "MISS"}</span>
                                             </button>
