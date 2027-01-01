@@ -761,10 +761,10 @@ function TradeTable({
                                         <p className="text-xs font-bold text-slate-800 dark:text-slate-100">Entry checklist</p>
                                         <p className="mt-0.5 text-[10px] text-slate-400">{completed} of {checklistItems.length} conditions passed</p>
                                     </div>
-                                    <span className={`rounded-lg px-2.5 py-1 text-sm font-bold tabular-nums ${score >= 80 ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : score >= 50 ? "bg-amber-500/10 text-amber-600 dark:text-amber-400" : "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300"}`}>{score}%</span>
+                                    <span className={`rounded-lg px-2.5 py-1 text-sm font-bold tabular-nums ${score < 50 ? "bg-rose-500/10 text-rose-600 dark:text-rose-400" : score === 50 ? "bg-amber-500/10 text-amber-600 dark:text-amber-400" : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"}`}>{score}%</span>
                                 </div>
                                 <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
-                                    <div className={`h-full rounded-full ${score >= 80 ? "bg-emerald-500" : score >= 50 ? "bg-amber-500" : "bg-slate-400"}`} style={{ width: `${score}%` }} />
+                                    <div className={`h-full rounded-full ${score < 50 ? "bg-rose-500" : score === 50 ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${score}%` }} />
                                 </div>
                                 <div className="space-y-2">
                                     {checklistItems.map((item) => {
