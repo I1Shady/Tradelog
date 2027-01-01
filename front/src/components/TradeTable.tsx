@@ -738,16 +738,19 @@ function TradeTable({
                     const checks = row.original.checkItems || {};
                     if (!checklistItems.length) return "—";
 
-                    const totalWeight = checklistItems.reduce((sum, item) => sum + (item.weight ?? 10), 0);
-                    const earnedWeight = checklistItems.reduce((sum, item) => sum + (checks[item.id] ? (item.weight ?? 10) : 0), 0);
-                    const score = totalWeight ? Math.round((earnedWeight / totalWeight) * 100) : 0;
                     const completed = checklistItems.filter((item) => checks[item.id]).length;
+                    const score = Math.round((completed / checklistItems.length) * 100);
+                    const scoreTone = score < 50
+                        ? "border-rose-500/25 bg-rose-500/[0.07] text-rose-600 dark:text-rose-400"
+                        : score === 50
+                            ? "border-amber-500/25 bg-amber-500/[0.07] text-amber-600 dark:text-amber-400"
+                            : "border-emerald-500/25 bg-emerald-500/[0.07] text-emerald-600 dark:text-emerald-400";
 
                     return (
                         <Popover>
                             <PopoverTrigger render={
-                                <button type="button" aria-label={`View entry checklist: ${score}% weighted score`}
-                                    className={`inline-flex min-w-[82px] items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left transition-colors hover:shadow-sm ${score >= 80 ? "border-emerald-500/20 bg-emerald-500/[0.06] text-emerald-600 dark:text-emerald-400" : score >= 50 ? "border-amber-500/20 bg-amber-500/[0.06] text-amber-600 dark:text-amber-400" : "border-slate-200 bg-slate-50 text-slate-500 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-400"}`}>
+                                <button type="button" aria-label={`View entry checklist: ${score}% complete`}
+                                    className={`inline-flex min-w-[82px] items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left transition-colors hover:shadow-sm ${scoreTone}`}>
                                     <span className="text-xs font-bold tabular-nums">{score}%</span>
                                     <span className="text-[10px] tabular-nums opacity-70">{completed}/{checklistItems.length}</span>
                                 </button>
