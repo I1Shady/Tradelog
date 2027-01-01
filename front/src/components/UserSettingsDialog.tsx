@@ -166,10 +166,12 @@ export default function UserSettingsDialog({
                     <span className="w-6 shrink-0 text-center text-xs tabular-nums text-slate-400">{index + 1}</span>
                     <Input value={item.label} maxLength={80} onChange={(event) => updateLabel(item.id, event.target.value)} aria-label={`Checklist item ${index + 1}`} />
                   </div>
-                  <div className="flex items-center gap-2 sm:w-36">
-                    <label className="shrink-0 text-[11px] font-semibold text-slate-500 dark:text-slate-400">Importance</label>
-                    <Input type="number" min="1" max="100" step="1" value={item.weight ?? 10} onChange={(event) => updateWeight(item.id, Math.min(100, Math.max(1, Number(event.target.value) || 1)))} className="h-9 w-16 text-center tabular-nums" aria-label={`Importance weight for ${item.label}`} />
-                    <span className="text-xs text-slate-400">pts</span>
+                  <div className="flex shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 dark:border-white/10 dark:bg-slate-950/25 sm:w-[156px] sm:justify-between">
+                    <div className="flex flex-col leading-none">
+                      <span className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">Weight</span>
+                      <span className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">1–100 pts</span>
+                    </div>
+                    <Input type="number" min="1" max="100" step="1" value={item.weight ?? 10} onChange={(event) => updateWeight(item.id, Math.min(100, Math.max(1, Number(event.target.value) || 1)))} className="h-9 w-[62px] rounded-lg border-slate-200 bg-white px-1 text-center text-sm font-bold tabular-nums shadow-sm [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none dark:border-white/10 dark:bg-white/[0.06]" aria-label={`Importance weight for ${item.label}`} />
                   </div>
                   <div className="flex items-center justify-end gap-1">
                     <button type="button" onClick={() => moveItem(index, -1)} disabled={index === 0} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 disabled:opacity-30 dark:hover:bg-white/10" aria-label="Move up"><ChevronUp className="size-4" /></button>
